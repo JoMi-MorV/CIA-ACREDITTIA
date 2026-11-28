@@ -1,18 +1,18 @@
 # Gap Analysis — Acredittia
 
-**Corte vigente:** 25-11-2026 (actualización funcional RF-AUD-02)  
+**Corte vigente:** 28-11-2026 (cierre funcional RF-MET-01)  
 **Estado:** funcionalmente avanzado; **NO-GO** para producción con datos reales.
 
 Este análisis refleja la implementación y la evidencia documentada en el SRS
-v1.16 y en [VALIDACION_ACTUAL.md](./VALIDACION_ACTUAL.md). Distingue entre
+v1.21 y en [VALIDACION_ACTUAL.md](./VALIDACION_ACTUAL.md). Distingue entre
 funcionalidad local, validación en el entorno destino y aceptación para
 producción; una no sustituye a las otras.
 
 ## 1. Resumen ejecutivo
 
-- Cobertura estimada actual de las 37 fichas SRS: **89,7% (3.318/37)**.
-- Promedio estimado de las ocho prioridades ADMIN: **92,0%**.
-- Promedios estimados P0/P1/P2: **95,0% / 87,7% / 89,2%**.
+- Cobertura estimada actual de las 37 fichas SRS: **90,4% (3.343/37)**.
+- Promedio estimado de las ocho prioridades ADMIN: **93,0%**.
+- Promedios estimados P0/P1/P2: **95,0% / 88,8% / 89,2%**.
 - Son promedios documentales de avance por requisito, no un porcentaje
   ponderado del producto, aceptación contractual ni preparación productiva.
 - El proyecto sigue **NO-GO** hasta cerrar los bloqueos P0 de privacidad
@@ -66,13 +66,13 @@ inflar el avance.
 | Dashboard global | 90,0% | `RF-DAS-01` al 100%; `RF-DAS-02` al 80%; KPI y universos acordados. | Completar/aceptar las series de actividad y crecimiento incluidas en el alcance de `RF-DAS-02`. |
 | Gestión global de empresas | 100,0% | `RF-EMP-01/02` con 100% en las fichas; el 100% de `RF-EMP-02` cubre el flujo normal de registro/aprobación. | Validar rechazo y transiciones/casos límite; el valor de las fichas no significa que esos casos estén cerrados. |
 | Buscador global | 100,0% | `RF-BUS-01/02` validados en las rutas y operaciones probadas. | Ninguna para estos requisitos. El listado ADMIN de usuarios se mantiene en `RF-USU`. |
-| Métricas SaaS | 86,7% | Promedio de `RF-MET-01` 75%, `RF-MET-02` 100% y `RF-MET-03` 85%. | Cerrar definiciones/series pendientes de `RF-MET-01/03`; distinguir documentos únicos de revisiones IA. |
+| Métricas SaaS | 95,0% | Promedio de `RF-MET-01` 100% (IV), `RF-MET-02` 100% y `RF-MET-03` 85%. RF-MET-01 quedó validado con pruebas focalizadas de definiciones, series, snapshots, períodos/monedas, revisiones IA, agrupamiento visual y NRR. | Completar los pendientes propios de `RF-MET-03`; NRR por plan sigue opcional. La suite backend completa de RF-MET-01 se mantuvo diferida por decisión del usuario. |
 | Alertas y salud | 83,3% | Promedio de `RF-SAL-01` 75%, `RF-SAL-02` 80% y `RF-SAL-03` 95%; el usuario reporta verificación manual de reintentos y alertas. | Los escenarios y umbrales de esa verificación no están detallados; siguen pendientes totales/paginación y trazabilidad operativa. Se mantienen los porcentajes de RF-SAL-02/03 hasta reconciliar esos criterios. |
 | Usuarios, roles y permisos | 77,5% | Promedio de `RF-USU-01` 75% y `RF-USU-02` 80%; gestión e invitaciones para cuentas nuevas dentro de una empresa. | Validar integralmente permisos y lecturas sensibles. La transferencia de una cuenta existente entre empresas queda fuera de la primera salida. |
 | Auditoría y trazabilidad | 100,0% | `RF-AUD-01/02/03` al 100% en sus alcances funcionales acordados; RF-AUD-02 pasó 16 pruebas focalizadas el 25-11-2026. | La aprobación de producción, aplicación de DEC-08 a datos reales y tratamiento de históricos siguen pendientes en RNF-PRV-01. |
 | Seguridad y aislamiento | 98,8% | Promedio de `RF-SEG-01` 100%, `RF-SEG-02` 95%, `RF-SEG-03` 100% en la demo pública temporal y `RNF-SEG-01` 100%. | Completar el inventario de lecturas sensibles de RF-SEG-02. El usuario confirmó el túnel operativo y el smoke test acreditó login/API protegida en el alcance de desarrollo; la preparación productiva sigue pendiente en el NO-GO general. |
 
-El promedio ADMIN de 92,0% y el promedio SRS de 89,7% no son métricas de
+El promedio ADMIN de 93,0% y el promedio SRS de 90,4% no son métricas de
 preparación para producción. No hay un modelo de ponderación por esfuerzo,
 criticidad o aceptación aprobado.
 

@@ -43,7 +43,7 @@ from datetime import date, datetime, timezone
 from fastapi import APIRouter, Query, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse, PlainTextResponse
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
 from ..config import settings
@@ -409,6 +409,9 @@ def _conciliar(payload: dict) -> tuple[int, dict]:
             base = s.periodo_actual_hasta or hoy
             if base < hoy:
                 base = hoy
+            db.execute(text(
+                "SELECT set_config('app.suscripcion_evento_origen', "
+                "'webhook', true)"))
             s.estado = "activa"
             s.periodo_actual_desde = base
             s.periodo_actual_hasta = sumar_mes(base)

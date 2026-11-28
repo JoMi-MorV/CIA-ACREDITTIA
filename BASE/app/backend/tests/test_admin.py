@@ -660,12 +660,42 @@ def test_indicadores_resumen_en_vivo(app_cliente, admin, suscripcion_a):
     assert r.status_code == 200, r.text
     d = r.json()
     assert d["parcial"] is True and d["moneda"] == "CLP"
-    assert d["mrr"]["valor"] > 0                    # 12,5 UF activas
-    assert d["arr"] == round(d["mrr"]["valor"] * 12, 2)
+    assert d["mrr"]["valor"] == 487_500             # 12,5 UF x 39.000 CLP
+    assert d["arr"] == 5_850_000
+    assert d["uf_configuracion"] == {
+        "valor": 39000.0,
+        "vigente_desde": date.today().isoformat(),
+        "fuente": "Valor inicial de referencia",
+        "unidad": "CLP/UF",
+    }
     assert d["clientes_activos"] >= 1
     assert d["objetivo_churn_pct"] == 2.0
     # Sin CAC configurado no se inventa un LTV/CAC.
     assert d["ltv_cac"] is None
+
+
+def test_indicadores_resumen_normaliza_periodo_anual_y_moneda_clp(
+        app_cliente, admin, suscripcion_a, empresa_b, motor_admin):
+    from sqlalchemy import text
+
+    with motor_admin.begin() as conn:
+        plan_anual = conn.execute(text(
+            "INSERT INTO planes (nombre, precio, moneda, periodo) "
+            "VALUES ('Anual CLP de prueba', 1200000, 'CLP', 'anual') "
+            "RETURNING id")).scalar_one()
+        conn.execute(text(
+            "INSERT INTO suscripciones (company_id, plan_id, estado) "
+            "VALUES (:company_id, :plan_id, 'activa')"),
+            {"company_id": empresa_b["company_id"], "plan_id": plan_anual})
+
+    respuesta = app_cliente.get(
+        f"{API}/admin/indicadores/resumen",
+        headers=admin["headers"])
+    assert respuesta.status_code == 200, respuesta.text
+    metricas = respuesta.json()
+    assert metricas["mrr"]["valor"] == 587_500
+    assert metricas["arr"] == 7_050_000
+    assert metricas["clientes_activos"] == 2
 
 
 def test_indicadores_mes_futuro(app_cliente, admin):
@@ -701,6 +731,35 @@ def test_snapshot_y_series(app_cliente, admin, suscripcion_a):
     assert pro["mrr"] > 0
     if len(d["items"]) == 1:
         assert pro["pct_mrr"] == 100.0
+
+
+def test_serie_mrr_distingue_snapshot_ausente_de_cero(
+        app_cliente, admin, motor_admin):
+    from sqlalchemy import text
+
+    mes_actual = date.today().replace(day=1)
+    mes_con_cero = (mes_actual - timedelta(days=1)).replace(day=1)
+    mes_ausente = (mes_con_cero - timedelta(days=1)).replace(day=1)
+
+    with motor_admin.begin() as conn:
+        conn.execute(text(
+            "INSERT INTO metricas_mensuales "
+            "(mes, valor_uf, mrr_clp, clientes_activos, usuarios_totales, "
+            "usuarios_activos) VALUES (:mes, 39000, 0, 0, 0, 0)"),
+            {"mes": mes_con_cero})
+
+    respuesta = app_cliente.get(
+        f"{API}/admin/indicadores/mrr?meses=3",
+        headers=admin["headers"])
+    assert respuesta.status_code == 200, respuesta.text
+    items = respuesta.json()["items"]
+    por_mes = {item["mes"]: item for item in items}
+
+    assert mes_ausente.strftime("%Y-%m") not in por_mes
+    assert por_mes[mes_con_cero.strftime("%Y-%m")]["mrr"] == 0
+    assert por_mes[mes_con_cero.strftime("%Y-%m")]["parcial"] is False
+    assert por_mes[mes_actual.strftime("%Y-%m")]["mrr"] == 0
+    assert por_mes[mes_actual.strftime("%Y-%m")]["parcial"] is True
 
 
 # ============================================================================

@@ -161,9 +161,16 @@ def _out(s: Suscripcion, plan: Plan | None = None) -> dict:
     aporta nada a la interfaz, que solo necesita saber si existe.
     """
     p = plan or s.plan
+    plan_out = _plan_out(p) if p is not None else None
+    if plan_out is not None:
+        plan_out.update({
+            "precio": float(s.precio_contratado),
+            "moneda": s.moneda_contratada,
+            "periodo": s.periodo_contratado,
+        })
     return {
         "id": str(s.id), "estado": s.estado,
-        "plan": _plan_out(p) if p is not None else None,
+        "plan": plan_out,
         "trial_hasta": _fecha(s.trial_hasta),
         "dias_restantes_trial": dias_restantes_trial(s),
         "periodo_actual_desde": _fecha(s.periodo_actual_desde),
@@ -408,6 +415,8 @@ def contratar(body: SuscripcionIn, db: Session = Depends(get_db),
     if s is None:
         s = Suscripcion(
             company_id=cid, plan_id=plan.id, estado="trial",
+            precio_contratado=plan.precio, moneda_contratada=plan.moneda,
+            periodo_contratado=plan.periodo,
             trial_hasta=hoy + timedelta(days=TRIAL_DIAS),
             periodo_actual_desde=hoy, periodo_actual_hasta=sumar_mes(hoy),
         )
@@ -553,6 +562,9 @@ def admin_resolver_solicitud(
                       "La empresa ya tiene el plan solicitado")
         plan_anterior = db.get(Plan, suscripcion.plan_id)
         suscripcion.plan_id = plan_nuevo.id
+        suscripcion.precio_contratado = plan_nuevo.precio
+        suscripcion.moneda_contratada = plan_nuevo.moneda
+        suscripcion.periodo_contratado = plan_nuevo.periodo
         suscripcion.updated_at = datetime.now(timezone.utc)
 
     solicitud.estado = body.decision

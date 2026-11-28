@@ -22,7 +22,7 @@ def _simular_esquema_anterior_a_v21(connection):
 
 def test_version_de_esquema(esquema):
     """Los scripts de negocio y consola instalan la versión exigida por la API."""
-    assert SCHEMA_VERSION == 25
+    assert SCHEMA_VERSION == 26
     assert schema_version() == SCHEMA_VERSION
 
 
@@ -38,6 +38,68 @@ def test_ajustes_negocio_persisten_en_el_esquema(esquema, motor_admin):
             "SELECT valor_uf, cac_clp, margen_bruto_pct, objetivo_churn_pct "
             "FROM ops_ajustes_negocio WHERE id = true")).one()
     assert tuple(map(float, fila)) == (39000.0, 0.0, 80.0, 2.0)
+
+
+def test_migracion_v26_inicializa_precio_y_baseline_desde_catalogo(
+        motor_admin, monkeypatch, empresa_a):
+    from app import database
+
+    monkeypatch.setattr(database, "engine", motor_admin)
+    with motor_admin.begin() as conn:
+        plan_id = conn.execute(sa.text(
+            "INSERT INTO planes (nombre, precio, moneda, periodo, activo) "
+            "VALUES ('Plan migración NRR', 1234, 'CLP', 'anual', true) "
+            "RETURNING id")).scalar_one()
+        suscripcion_id = conn.execute(sa.text(
+            "INSERT INTO suscripciones "
+            "(company_id, plan_id, estado) "
+            "VALUES (:company_id, :plan_id, 'activa') RETURNING id"),
+            {"company_id": empresa_a["company_id"],
+             "plan_id": plan_id}).scalar_one()
+
+        conn.execute(sa.text(
+            "DROP TRIGGER trg_suscripcion_evento ON suscripciones"))
+        conn.execute(sa.text(
+            "DROP TRIGGER trg_suscripcion_precio_contratado ON suscripciones"))
+        conn.execute(sa.text("DROP TABLE suscripcion_eventos"))
+        conn.execute(sa.text(
+            "ALTER TABLE suscripciones "
+            "DROP CONSTRAINT ck_suscripciones_precio_contratado, "
+            "DROP CONSTRAINT ck_suscripciones_periodo_contratado, "
+            "DROP COLUMN precio_contratado, "
+            "DROP COLUMN moneda_contratada, "
+            "DROP COLUMN periodo_contratado"))
+        conn.execute(sa.text(
+            "ALTER TABLE ops_ajustes_negocio "
+            "DROP COLUMN historial_suscripciones_desde"))
+        conn.execute(sa.text(
+            "DROP FUNCTION fn_registrar_suscripcion_evento()"))
+        conn.execute(sa.text(
+            "DROP FUNCTION fn_suscripcion_precio_contratado()"))
+        conn.execute(sa.text(
+            "DELETE FROM app_schema_migrations WHERE version = 26"))
+
+    try:
+        assert database.schema_version() == 25
+        assert database.apply_schema() == 26
+        assert database.apply_schema() == 26
+        with motor_admin.connect() as conn:
+            precio, moneda, periodo = conn.execute(sa.text(
+                "SELECT precio_contratado, moneda_contratada, "
+                "periodo_contratado FROM suscripciones WHERE id = :id"),
+                {"id": suscripcion_id}).one()
+            baseline = conn.execute(sa.text(
+                "SELECT evento, precio_contratado, source_key "
+                "FROM suscripcion_eventos WHERE suscripcion_id = :id "
+                "AND evento = 'baseline'"),
+                {"id": suscripcion_id}).one()
+        assert tuple(map(str, (precio, moneda, periodo))) == (
+            "1234.00", "CLP", "anual")
+        assert baseline.evento == "baseline"
+        assert float(baseline.precio_contratado) == 1234
+        assert baseline.source_key == f"migration-v26:{suscripcion_id}"
+    finally:
+        database.apply_schema()
 
 
 def test_esquema_futuro_exige_migrar_antes_de_arrancar(motor_admin, monkeypatch):

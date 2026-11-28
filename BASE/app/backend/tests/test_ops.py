@@ -13,11 +13,12 @@ import json
 import uuid
 from datetime import date, datetime, timedelta, timezone
 from threading import Event, Thread
+from zoneinfo import ZoneInfo
 
 import pytest
 
 from app.database import worker_session
-from app.models import Company, Documento
+from app.models import Actividad, Company, Documento, User
 from tests.conftest import API
 
 ENVOLTURA = {"items", "page", "page_size", "total", "total_pages"}
@@ -104,6 +105,90 @@ def test_stats_incluye_empresa_aprobada_sin_usuarios(app_cliente, admin):
     assert item["usuarios"] == 0
     assert item["usuarios_activos"] == 0
     assert item["actividad_pct"] == 0
+
+
+def test_stats_dau_wau_usan_calendario_local_y_excluyen_admin_y_sistema(
+        app_cliente, admin, empresa_a, empresa_b, motor_admin):
+    from sqlalchemy import text
+
+    with motor_admin.begin() as conn:
+        conn.execute(text("TRUNCATE actividad RESTART IDENTITY"))
+
+    zona = ZoneInfo("America/Santiago")
+    ahora_local = datetime.now(zona)
+    inicio_semana = datetime.combine(
+        ahora_local.date() - timedelta(days=ahora_local.weekday()),
+        datetime.min.time(), zona)
+
+    with worker_session(is_admin=True) as db:
+        usuario_a = db.query(User).filter(
+            User.company_id == empresa_a["company_id"],
+            User.role != "admin").one()
+        usuario_b = db.query(User).filter(
+            User.company_id == empresa_b["company_id"],
+            User.role != "admin").one()
+        admin_user = db.query(User).filter(User.role == "admin").first()
+        assert admin_user is not None
+        usuario_ayer = User(
+            email="actividad-ayer@empresa.cl",
+            password_hash="hash-de-prueba",
+            role="company",
+            company_id=empresa_a["company_id"],
+            status="approved",
+            activo=True,
+        )
+        db.add(usuario_ayer)
+        db.flush()
+        usuario_b.status = "pending"
+        usuario_b.activo = True
+        db.add_all([
+            Actividad(
+                company_id=empresa_a["company_id"], user_id=usuario_a.id,
+                tipo="actualizacion", modulo="test", descripcion="actividad hoy",
+                created_at=ahora_local - timedelta(seconds=1)),
+            Actividad(
+                company_id=empresa_b["company_id"], user_id=usuario_b.id,
+                tipo="actualizacion", modulo="test",
+                descripcion="actividad semana anterior",
+                created_at=inicio_semana - timedelta(minutes=1)),
+            Actividad(
+                company_id=empresa_a["company_id"], user_id=usuario_ayer.id,
+                tipo="actualizacion", modulo="test",
+                descripcion="actividad dia local anterior",
+                created_at=datetime.combine(
+                    ahora_local.date() - timedelta(days=1),
+                    datetime.min.time().replace(hour=22), zona)),
+            Actividad(
+                company_id=empresa_a["company_id"], user_id=admin_user.id,
+                tipo="actualizacion", modulo="test", descripcion="evento admin",
+                created_at=ahora_local - timedelta(seconds=1)),
+            Actividad(
+                company_id=empresa_a["company_id"], user_id=None,
+                tipo="actualizacion", modulo="test", descripcion="evento sistema",
+                created_at=ahora_local - timedelta(seconds=1)),
+        ])
+        db.commit()
+
+    respuesta = app_cliente.get(f"{API}/admin/stats",
+                                headers=admin["headers"])
+    assert respuesta.status_code == 200, respuesta.text
+    stats = respuesta.json()
+    assert stats["usuarios_activos"] == 2
+    assert stats["sesiones"]["usuarios_activos_diarios"] == 1
+    wau_esperado = 2 if ahora_local.weekday() > 0 else 1
+    assert stats["sesiones"]["usuarios_activos_semanales"] == wau_esperado
+    assert len(stats["sesiones"]["evolucion_dau"]) == 30
+    assert len(stats["sesiones"]["evolucion_wau"]) == 12
+    assert stats["sesiones"]["evolucion_dau"][-1] == {
+        "dia": ahora_local.date().isoformat(), "usuarios": 1}
+    assert stats["sesiones"]["evolucion_wau"][-1] == {
+        "semana": inicio_semana.date().isoformat(), "usuarios": wau_esperado}
+    definiciones = stats["definiciones"]
+    assert definiciones["dau"]["zona_horaria"] == "America/Santiago"
+    assert definiciones["wau"]["unidad"] == "usuarios únicos"
+    assert definiciones["documentos_procesados"]["unidad"] == "revisiones IA"
+    assert stats["documentos_procesados"]["unidad"] == "revisiones_ia"
+    assert stats["documentos_procesados"]["documentos_unicos"] is None
 
 
 def test_stats_documentos_usan_mismo_universo_aprobado(

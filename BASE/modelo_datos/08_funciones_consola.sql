@@ -5,6 +5,8 @@
 -- La lógica de agregación vive aquí (decisión de diseño): la API solo orquesta
 -- y serializa. Todas las funciones son STABLE salvo las que escriben.
 -- Convención de exclusión: role='admin' (personal de Acredittia) nunca cuenta.
+-- La migración 26 reemplaza los cálculos de precio/NRR con términos
+-- contratados e historial de suscripciones.
 -- ============================================================================
 
 -- ----------------------------------------------------------------------------
@@ -128,9 +130,8 @@ $$;
 --    El puente de MRR se calcula contra el snapshot del mes anterior:
 --      nuevos    = MRR de suscripciones creadas en el mes (estado activa)
 --      perdido   = -MRR de suscripciones canceladas en el mes (a su plan)
---      expansion / contraccion = 0 por ahora: exigen historial de cambios de
---        plan (tabla suscripcion_eventos, pendiente de producto). El NRR
---        degenera entonces en (prev + perdido) / prev.
+--    Definición histórica v8. La migración 26 calcula el puente y el NRR a
+--    partir de suscripcion_eventos, con el precio contratado de cada cambio.
 -- ----------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION ops_calc_metricas(p_mes date, p_valor_uf numeric)
 RETURNS metricas_mensuales
@@ -231,7 +232,7 @@ LANGUAGE sql STABLE AS $$
               THEN round(100.0 * COALESCE(max(b.bajas), 0)
                          / count(s.id) FILTER (WHERE s.estado IN ('activa','trial')), 2)
          END,
-         NULL::numeric(6,2)          -- NRR por plan: pendiente de suscripcion_eventos
+         NULL::numeric(6,2)          -- NRR por plan sigue siendo opcional
     FROM planes p
     LEFT JOIN suscripciones s ON s.plan_id = p.id
     LEFT JOIN usuarios u ON u.plan_id = p.id

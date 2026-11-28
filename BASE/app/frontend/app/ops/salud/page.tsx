@@ -5,6 +5,7 @@ import { useState } from "react";
 import { HBars, HBarsStacked, LineChart } from "@/components/ops/charts";
 import { Card, CardHead, Estado, Pill, useOps } from "@/components/ops/ui";
 import { opsApi } from "@/lib/ops/api";
+import { agruparPlanesBasicos } from "@/lib/ops/plan-display";
 import type { AdminStats } from "@/lib/tipos";
 
 type UsuariosPorPlan = {
@@ -75,6 +76,7 @@ export default function SaludClientesPage() {
   if (stats.cargando) return <p className="ops-sub">Cargando salud de clientes...</p>;
   if (stats.error || !stats.data) return <Card><p style={{ color: "var(--ops-crit)" }}>{stats.error ?? "No se pudieron cargar los riesgos."}</p><button className="ops-btn ops-btn-ghost mt-3" onClick={stats.recargar}>Reintentar</button></Card>;
   const health = stats.data.salud_clientes;
+  const gruposPlan = agruparPlanesBasicos(porPlan.data?.items ?? []);
   const fmt = (number: number) => new Intl.NumberFormat("es-CL").format(number);
   const formatoFecha = new Intl.DateTimeFormat("es-CL", {
     dateStyle: "medium", timeZone: "UTC",
@@ -104,7 +106,7 @@ export default function SaludClientesPage() {
         <Card>
           <CardHead titulo="Usuarios por plan"
             sub={`Usuarios habilitados y activos en los últimos ${porPlan.data?.ventana_dias ?? 30} días`}
-            info="Agrupa los usuarios habilitados por plan de su empresa y los separa según si registraron actividad durante la ventana indicada. Inactivos son cuentas habilitadas sin actividad en esa ventana. «Sin plan» agrupa empresas que no tienen uno asignado." />
+            info="Agrupa los usuarios habilitados por plan de su empresa y los separa según si registraron actividad durante la ventana indicada. Las variantes Básico/Basico se agrupan solo en esta vista; sus planes e IDs permanecen independientes. Inactivos son cuentas habilitadas sin actividad en esa ventana. «Sin plan» agrupa empresas que no tienen uno asignado." />
           <Estado cargando={porPlan.cargando} error={porPlan.error} reintentar={porPlan.recargar}>
             {porPlan.data && <>
               <div className="mb-3">
@@ -121,14 +123,22 @@ export default function SaludClientesPage() {
               </div>
               <HBarsStacked
                 filas={[
-                  ...porPlan.data.items.map((item) => ({
-                    label: item.plan,
-                    a: item.activos,
-                    b: item.inactivos,
-                    tipA: <>{item.plan}: {item.activos} usuarios activos</>,
-                    tipB: <>{item.plan}: {item.inactivos} usuarios inactivos</>,
-                    totalTexto: `${item.usuarios} usuarios · ${item.clientes} clientes`,
-                  })),
+                    ...gruposPlan.map((grupo) => {
+                      const activos = grupo.items.reduce((suma, item) => suma + item.activos, 0);
+                      const inactivos = grupo.items.reduce((suma, item) => suma + item.inactivos, 0);
+                      const usuarios = activos + inactivos;
+                      const clientes = grupo.items.reduce((suma, item) => suma + item.clientes, 0);
+                      const origen = grupo.items.length > 1
+                        ? ` (${grupo.items.length} IDs de plan independientes)` : "";
+                      return {
+                        label: grupo.label,
+                        a: activos,
+                        b: inactivos,
+                        tipA: <>{grupo.label}{origen}: {activos} usuarios activos</>,
+                        tipB: <>{grupo.label}{origen}: {inactivos} usuarios inactivos</>,
+                        totalTexto: `${usuarios} usuarios · ${clientes} clientes`,
+                      };
+                    }),
                   ...(porPlan.data.sin_plan.usuarios > 0 ? [{
                     label: "Sin plan",
                     a: 0,
@@ -250,7 +260,7 @@ export default function SaludClientesPage() {
       </Card>
       <Card>
         <CardHead titulo="Uso y adopción" sub="Actividad de cuentas, sesiones y uso de la plataforma"
-          info="DAU y WAU cuentan usuarios distintos con eventos registrados hoy y durante los últimos siete días. Sesiones vigentes se cuentan por refresh tokens válidos. Revisiones IA cuentan procesos de revisión, no documentos únicos. Las variaciones mensuales son cambios absolutos." />
+          info="DAU cuenta usuarios no ADMIN con actividad humana durante el día calendario actual; WAU, durante la semana calendario actual (lunes hasta ahora). Ambos usan America/Santiago y excluyen eventos automáticos sin usuario. Usuarios habilitados exige cuenta aprobada y activa; se distingue de actividad reciente. Sesiones vigentes se cuentan por refresh tokens válidos. Revisiones IA cuentan procesos de revisión, no documentos únicos." />
         <Estado cargando={stats.cargando || usoUsuarios.cargando}
           error={stats.error ?? usoUsuarios.error}
           reintentar={() => { stats.recargar(); usoUsuarios.recargar(); }}>

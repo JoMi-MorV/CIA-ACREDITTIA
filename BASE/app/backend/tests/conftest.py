@@ -80,7 +80,8 @@ SCRIPTS = ["01_esquema.sql", "02_indices.sql", "03_triggers.sql",
            "22_normalizar_tipo_token_password.sql",
            "23_respaldo_diario_rpo24h.sql",
            "24_solicitudes_estado_cuenta.sql",
-           "25_empresa_rechazada_borrado_auditable.sql"]
+           "25_empresa_rechazada_borrado_auditable.sql",
+           "26_historial_suscripciones_nrr.sql"]
 
 _TMP = os.path.join(tempfile.gettempdir(), "acredittia_pruebas")
 PGDATA = os.path.join(_TMP, "pgdata")

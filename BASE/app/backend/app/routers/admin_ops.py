@@ -312,8 +312,12 @@ def usuarios_por_plan(resp: Response,
                COALESCE(sum(f.usuarios), 0)::int     AS usuarios,
                COALESCE(sum(f.activos), 0)::int      AS activos
           FROM planes p
-          JOIN suscripciones s ON s.plan_id = p.id AND s.estado IN ('activa','trial')
+          JOIN suscripciones s ON s.plan_id = p.id
+          JOIN companies c ON c.id = s.company_id AND c.status = 'approved'
           LEFT JOIN ops_usuarios_por_empresa(:v) f ON f.company_id = s.company_id
+         WHERE s.estado = 'activa'
+            OR (s.estado = 'trial'
+                AND COALESCE(s.trial_hasta, current_date) >= current_date)
          GROUP BY p.id, p.nombre, p.precio
          ORDER BY p.precio
     """), {"v": ventana_dias}).all()
@@ -323,7 +327,10 @@ def usuarios_por_plan(resp: Response,
                COALESCE(sum(f.usuarios), 0)::int AS usuarios
           FROM companies c
           LEFT JOIN suscripciones s ON s.company_id = c.id
-                                   AND s.estado IN ('activa','trial')
+                                   AND (s.estado = 'activa'
+                                        OR (s.estado = 'trial'
+                                            AND COALESCE(s.trial_hasta, current_date)
+                                                >= current_date))
           LEFT JOIN ops_usuarios_por_empresa(:v) f ON f.company_id = c.id
          WHERE c.status = 'approved' AND s.id IS NULL
     """), {"v": ventana_dias}).one()
@@ -487,8 +494,9 @@ def cliente_detalle(company_id: uuid.UUID, resp: Response,
         ajustes = _ajustes_negocio(db)
         mrr = db.execute(text(
             "SELECT ops_precio_a_mrr_clp(:p, :m, :per, CAST(:uf AS NUMERIC))"),
-            {"p": susc.plan.precio, "m": susc.plan.moneda,
-             "per": susc.plan.periodo, "uf": ajustes.valor_uf}).scalar()
+            {"p": susc.precio_contratado, "m": susc.moneda_contratada,
+             "per": susc.periodo_contratado,
+             "uf": ajustes.valor_uf}).scalar()
 
     f = db.execute(text(
         "SELECT * FROM ops_usuarios_por_empresa(30) WHERE company_id = :cid"),
@@ -1011,6 +1019,12 @@ def indicadores_resumen(resp: Response, mes: str | None = Query(None),
     return {
         "mes": m.strftime("%Y-%m"), "parcial": parcial, "moneda": "CLP",
         "valor_uf": float(fila.valor_uf),
+        "uf_configuracion": {
+            "valor": float(ajustes.valor_uf),
+            "vigente_desde": ajustes.uf_vigente_desde.isoformat(),
+            "fuente": ajustes.uf_fuente,
+            "unidad": "CLP/UF",
+        },
         "mrr": {"valor": mrr, "variacion_mom_pct": variacion},
         "arr": round(mrr * 12, 2),
         "churn": {"clientes_pct": _num(fila.churn_clientes_pct),

@@ -1891,7 +1891,8 @@ def stats(db: Session = Depends(get_db)):
     conteo_usuarios = db.execute(select(
         func.count(User.id).filter(User.role != "admin").label("total"),
         func.count(User.id).filter(
-            User.role != "admin", User.activo.is_(True)).label("activos"),
+            User.role != "admin", User.status == "approved",
+            User.activo.is_(True)).label("activos"),
     )).one()
     usuarios_total = int(conteo_usuarios.total)
     usuarios_activos = int(conteo_usuarios.activos)
@@ -1902,12 +1903,29 @@ def stats(db: Session = Depends(get_db)):
                Suscripcion.estado.in_(("activa", "trial")))) or 0
 
     # Actividad global: el desglose y las series comparten un viaje a la BD.
-    ahora = datetime.now(timezone.utc)
-    inicio_actividad = datetime.now(timezone.utc) - timedelta(days=30)
+    zona_metricas = ZoneInfo("America/Santiago")
+    ahora_local = datetime.now(zona_metricas)
+    ahora = ahora_local.astimezone(timezone.utc)
+    inicio_actividad = ahora - timedelta(days=30)
     inicio_dau = datetime.combine(
-        date.today(), datetime.min.time(), tzinfo=timezone.utc)
+        ahora_local.date(), datetime.min.time(), zona_metricas
+    ).astimezone(timezone.utc)
+    inicio_semana_local = ahora_local.date() - timedelta(
+        days=ahora_local.weekday())
+    inicio_semana = datetime.combine(
+        inicio_semana_local, datetime.min.time(), zona_metricas
+    ).astimezone(timezone.utc)
+    inicio_dau_serie = datetime.combine(
+        ahora_local.date() - timedelta(days=29), datetime.min.time(),
+        zona_metricas
+    ).astimezone(timezone.utc)
+    inicio_wau_serie = datetime.combine(
+        inicio_semana_local - timedelta(weeks=11), datetime.min.time(),
+        zona_metricas
+    ).astimezone(timezone.utc)
     inicio_serie = datetime.combine(
         _meses_atras(12)[0], datetime.min.time(), tzinfo=timezone.utc)
+    dia_local = func.timezone("America/Santiago", Actividad.created_at)
     actividad_detallada = db.execute(union_all(
         select(
             literal("modulo").label("categoria"),
@@ -1928,19 +1946,23 @@ def stats(db: Session = Depends(get_db)):
          .group_by("clave"),
         select(
             literal("dia").label("categoria"),
-            func.to_char(func.date(Actividad.created_at),
+            func.to_char(func.date(dia_local),
                          "YYYY-MM-DD").label("clave"),
             func.count(func.distinct(Actividad.user_id)).label("total"),
-        ).where(Actividad.user_id.is_not(None),
-                Actividad.created_at >= ahora - timedelta(days=30))
+        ).join(User, User.id == Actividad.user_id)
+         .where(User.role != "admin",
+                Actividad.created_at >= inicio_dau_serie,
+                Actividad.created_at < ahora)
          .group_by("clave"),
         select(
             literal("semana").label("categoria"),
-            func.to_char(func.date_trunc("week", Actividad.created_at),
+            func.to_char(func.date_trunc("week", dia_local),
                          "YYYY-MM-DD").label("clave"),
             func.count(func.distinct(Actividad.user_id)).label("total"),
-        ).where(Actividad.user_id.is_not(None),
-                Actividad.created_at >= ahora - timedelta(weeks=12))
+        ).join(User, User.id == Actividad.user_id)
+         .where(User.role != "admin",
+                Actividad.created_at >= inicio_wau_serie,
+                Actividad.created_at < ahora)
          .group_by("clave"),
     )).all()
     actividad_por_modulo = {}
@@ -1966,6 +1988,21 @@ def stats(db: Session = Depends(get_db)):
         actividad_por_tipo.items(), key=lambda fila: fila[1], reverse=True))
     dau_filas.sort(key=lambda fila: fila["dia"])
     wau_filas.sort(key=lambda fila: fila["semana"])
+    dau_por_dia = {fila["dia"]: fila["usuarios"] for fila in dau_filas}
+    wau_por_semana = {
+        fila["semana"]: fila["usuarios"] for fila in wau_filas}
+    primer_dia = ahora_local.date() - timedelta(days=29)
+    primera_semana = inicio_semana_local - timedelta(weeks=11)
+    dau_filas = [{
+        "dia": (primer_dia + timedelta(days=offset)).isoformat(),
+        "usuarios": dau_por_dia.get(
+            (primer_dia + timedelta(days=offset)).isoformat(), 0),
+    } for offset in range(30)]
+    wau_filas = [{
+        "semana": (primera_semana + timedelta(weeks=offset)).isoformat(),
+        "usuarios": wau_por_semana.get(
+            (primera_semana + timedelta(weeks=offset)).isoformat(), 0),
+    } for offset in range(12)]
     actividad_global = db.execute(select(
         func.count(Actividad.id).label("total"),
         func.count(Actividad.id).filter(
@@ -1973,16 +2010,21 @@ def stats(db: Session = Depends(get_db)):
         func.count(func.distinct(Actividad.user_id)).filter(and_(
             Actividad.user_id.is_not(None),
             Actividad.created_at >= inicio_actividad,
+            User.role != "admin",
         )).label("usuarios_30d"),
         func.count(func.distinct(Actividad.user_id)).filter(and_(
             Actividad.user_id.is_not(None),
             Actividad.created_at >= inicio_dau,
+            Actividad.created_at < ahora,
+            User.role != "admin",
         )).label("dau"),
         func.count(func.distinct(Actividad.user_id)).filter(and_(
             Actividad.user_id.is_not(None),
-            Actividad.created_at >= ahora - timedelta(days=7),
+            Actividad.created_at >= inicio_semana,
+            Actividad.created_at < ahora,
+            User.role != "admin",
         )).label("wau"),
-    )).one()
+    ).select_from(Actividad).outerjoin(User, User.id == Actividad.user_id)).one()
     actividad_30d = int(actividad_global.ultimos_30_dias)
     actividad_evolucion = [
         {"mes": mes.strftime("%Y-%m"), "eventos": actividad_mensual.get(
@@ -2002,7 +2044,9 @@ def stats(db: Session = Depends(get_db)):
                func.count(func.distinct(User.id)).label("usuarios"),
                func.count(func.distinct(Actividad.user_id)).label("activos"))
         .outerjoin(User, and_(User.company_id == Company.id,
-                              User.role != "admin", User.activo.is_(True)))
+                              User.role != "admin",
+                              User.status == "approved",
+                              User.activo.is_(True)))
         .outerjoin(Actividad, and_(Actividad.company_id == Company.id,
                                    Actividad.created_at >= inicio_actividad))
         .where(Company.status == "approved")
@@ -2104,41 +2148,63 @@ def stats(db: Session = Depends(get_db)):
             "clientes_activos": {
                 "formula": "Empresas aprobadas con suscripción activa o trial",
                 "ventana": "estado actual",
+                "fuente": "companies.status y suscripciones.estado",
+                "unidad": "empresas",
             },
             "usuarios_activos": {
                 "formula": "Cuentas no ADMIN aprobadas y habilitadas",
                 "ventana": "estado actual",
+                "fuente": "users.status, users.activo y users.role",
+                "unidad": "cuentas",
             },
             "usuarios_con_actividad_30d": {
-                "formula": "Usuarios con al menos un evento de actividad",
+                "formula": "Usuarios no ADMIN con al menos un evento de actividad humana",
                 "ventana": "últimos 30 días",
+                "fuente": "actividad.user_id y users.role",
+                "unidad": "usuarios únicos",
             },
             "dau": {
-                "formula": "Usuarios únicos con actividad",
-                "ventana": "día calendario UTC actual",
+                "formula": "Usuarios no ADMIN con actividad humana",
+                "ventana": "día calendario local actual",
+                "fuente": "actividad.user_id y users.role",
+                "unidad": "usuarios únicos",
+                "zona_horaria": "America/Santiago",
             },
             "wau": {
-                "formula": "Usuarios únicos con actividad",
-                "ventana": "últimos 7 días",
+                "formula": "Usuarios no ADMIN con actividad humana",
+                "ventana": "semana calendario local actual (lunes hasta ahora)",
+                "fuente": "actividad.user_id y users.role",
+                "unidad": "usuarios únicos",
+                "zona_horaria": "America/Santiago",
             },
             "documentos_procesados": {
                 "unidad": "revisiones IA",
                 "formula": "Una revisión IA por cada procesamiento en cola",
                 "nota": "No equivale a documentos únicos; un documento puede reprocesarse.",
+                "fuente": "ia_reviews",
+                "ventana": "acumulado histórico",
             },
             "tiempo_uso": {
                 "formula": "Rango entre primer y último evento por usuario",
                 "ventana": "últimos 30 días",
+                "fuente": "actividad.created_at",
+                "unidad": "minutos estimados por usuario",
                 "estimada": True,
+                "visible": False,
             },
             "duracion_sesion": {
                 "formula": "Vida del refresh token",
                 "ventana": "refresh tokens creados en últimos 30 días",
+                "fuente": "refresh_tokens.created_at y revoked_at",
+                "unidad": "minutos estimados",
                 "estimada": True,
+                "visible": False,
             },
             "baja_actividad": {
                 "formula": "Menos de 50% de cuentas activas en 30 días",
                 "ventana": "últimos 30 días",
+                "fuente": "usuarios habilitados y actividad.user_id",
+                "unidad": "empresas",
                 "clasificaciones": [
                     "sin_usuarios",
                     "usuarios_sin_actividad",

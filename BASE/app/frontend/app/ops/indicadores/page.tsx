@@ -1,10 +1,11 @@
 "use client";
 /** Vista Indicadores (confidencial): KPIs, MRR con rango, flujo, churn y planes. */
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { GroupedBars, LineChart } from "@/components/ops/charts";
 import { Card, CardHead, Estado, Kpi, Legend, Segmented, useOps } from "@/components/ops/ui";
 import { opsApi } from "@/lib/ops/api";
 import { useI18n } from "@/lib/ops/i18n";
+import { agruparPlanesBasicos } from "@/lib/ops/plan-display";
 
 export default function IndicadoresPage() {
   const { t, fmtN, fmtMes } = useI18n();
@@ -26,7 +27,9 @@ export default function IndicadoresPage() {
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Kpi label={t("kpi.mrr")} chip={t("comun.confidencial")}
           valor={d ? mm(d.mrr.valor) : "—"} unidad="MM CLP"
-          info="MRR (ingreso recurrente mensual) suma el precio de suscripciones activas, normalizado a un mes y convertido a CLP con el valor UF del período. Los períodos de prueba no se consideran ingreso recurrente. La variación compara el MRR con el mes anterior."
+          info={d
+            ? `MRR suma el precio de suscripciones activas, normalizado a un mes y convertido a CLP con la UF del período. Los períodos de prueba no cuentan como ingreso. Configuración UF: ${fmtN(d.uf_configuracion.valor, 2)} CLP/UF, vigente desde ${d.uf_configuracion.vigente_desde}; fuente: ${d.uf_configuracion.fuente}. La variación compara con el mes anterior.`
+            : "MRR suma el precio de suscripciones activas, normalizado a un mes y convertido a CLP con la UF del período. Los períodos de prueba no cuentan como ingreso; la variación compara con el mes anterior."}
           delta={d?.mrr.variacion_mom_pct != null
             ? "▲ " + t("kpi.mom", { pct: `+${d.mrr.variacion_mom_pct}`, arr: mm(d.arr) + " MM" })
             : undefined}
@@ -41,7 +44,7 @@ export default function IndicadoresPage() {
           tono="up" />
         <Kpi label={t("kpi.nrr")}
           valor={d?.nrr_pct != null ? fmtN(d.nrr_pct, 0) : "—"} unidad="%"
-          info="Retención neta de ingresos: MRR inicial más expansión, menos contracción y bajas de clientes, dividido por el MRR inicial. Sobre 100% indica crecimiento en la cartera existente; no incluye altas nuevas."
+          info="Retención neta de ingresos de la cohorte activa al inicio del mes: MRR de cierre dividido por MRR inicial. Usa precios contratados y cuenta la cancelación desde su solicitud; excluye altas nuevas. Solo se informa desde el primer mes completo cubierto por el historial de suscripciones; los períodos anteriores muestran —."
           delta={t("kpi.expansion")} tono="up" />
         <Kpi label={t("kpi.ltv_cac")} chip={t("comun.confidencial")}
           valor={d?.ltv_cac?.valor != null ? fmtN(d.ltv_cac.valor, 1) : "—"}
@@ -134,7 +137,7 @@ export default function IndicadoresPage() {
       <Card>
         <CardHead titulo={t("kpi.desglose")}
           sub={planes.data ? t("kpi.desglose_sub", { mes: fmtMes(planes.data.mes) }) : undefined}
-          info="Desglosa por plan los clientes, usuarios y MRR del mes seleccionado. El porcentaje de MRR es la participación de cada plan en el total; churn es la proporción de clientes del plan que se dieron de baja y NRR mide la retención neta de ingresos. Los datos del mes actual pueden ser parciales." />
+          info="Desglosa por plan los clientes, usuarios y MRR del mes seleccionado. Las variantes Básico/Basico se agrupan visualmente, pero cada fila conserva su plan e ID de catálogo. El porcentaje de MRR es la participación de cada plan en el total; churn es la proporción de clientes del plan que se dieron de baja. El NRR se informa de forma consolidada en la tarjeta superior; no se desglosa por plan. Los datos del mes actual pueden ser parciales." />
         <Estado cargando={planes.cargando} error={planes.error} reintentar={planes.recargar}>
           <div className="overflow-x-auto">
             <table className="ops-table">
@@ -146,33 +149,54 @@ export default function IndicadoresPage() {
                   <th className="num">{t("col.mrr")}</th>
                   <th>{t("col.pct_mrr")}</th>
                   <th className="num">{t("col.churn")}</th>
-                  <th className="num">{t("col.nrr")}</th>
                 </tr>
               </thead>
               <tbody>
-                {(planes.data?.items ?? []).map((p: any) => (
-                  <tr key={p.plan_id}>
-                    <td className="font-semibold">{p.plan}</td>
-                    <td className="num">{fmtN(p.clientes)}</td>
-                    <td className="num">{fmtN(p.usuarios)}</td>
-                    <td className="num">{mm(p.mrr)}</td>
-                    <td>
-                      <span className="inline-flex items-center gap-2">
-                        <span className="inline-block h-1.5 w-[90px] overflow-hidden rounded"
-                          style={{ background: "var(--ops-line-soft)" }}>
-                          <span className="block h-full rounded"
-                            style={{ width: `${p.pct_mrr ?? 0}%`, background: "var(--ops-accent)" }} />
-                        </span>
-                        <span className="text-[11px]" style={{ color: "var(--ops-faint)" }}>
-                          {p.pct_mrr != null ? `${fmtN(p.pct_mrr, 1)}%` : "—"}
-                        </span>
-                      </span>
-                    </td>
-                    <td className="num">
-                      {p.churn_clientes_pct != null ? `${fmtN(p.churn_clientes_pct, 1)}%` : "—"}
-                    </td>
-                    <td className="num">{p.nrr_pct != null ? `${fmtN(p.nrr_pct, 0)}%` : "—"}</td>
-                  </tr>
+                {agruparPlanesBasicos(planes.data?.items ?? []).map((grupo) => (
+                  <Fragment key={grupo.key}>
+                    {grupo.items.length > 1 && (
+                      <tr>
+                        <th colSpan={6} className="text-left">
+                          {grupo.label}
+                          <span className="ml-2 text-xs font-normal" style={{ color: "var(--ops-faint)" }}>
+                            Variantes agrupadas visualmente; IDs independientes
+                          </span>
+                        </th>
+                      </tr>
+                    )}
+                    {grupo.items.map((p: any) => (
+                      <tr key={p.plan_id}>
+                        <td className="font-semibold">
+                          {grupo.items.length > 1 ? (
+                            <span title={p.plan_id}>
+                              {p.plan}
+                              <span className="ml-2 text-xs font-normal" style={{ color: "var(--ops-faint)" }}>
+                                ID {p.plan_id.slice(0, 8)}
+                              </span>
+                            </span>
+                          ) : grupo.label}
+                        </td>
+                        <td className="num">{fmtN(p.clientes)}</td>
+                        <td className="num">{fmtN(p.usuarios)}</td>
+                        <td className="num">{mm(p.mrr)}</td>
+                        <td>
+                          <span className="inline-flex items-center gap-2">
+                            <span className="inline-block h-1.5 w-[90px] overflow-hidden rounded"
+                              style={{ background: "var(--ops-line-soft)" }}>
+                              <span className="block h-full rounded"
+                                style={{ width: `${p.pct_mrr ?? 0}%`, background: "var(--ops-accent)" }} />
+                            </span>
+                            <span className="text-[11px]" style={{ color: "var(--ops-faint)" }}>
+                              {p.pct_mrr != null ? `${fmtN(p.pct_mrr, 1)}%` : "—"}
+                            </span>
+                          </span>
+                        </td>
+                        <td className="num">
+                          {p.churn_clientes_pct != null ? `${fmtN(p.churn_clientes_pct, 1)}%` : "—"}
+                        </td>
+                      </tr>
+                    ))}
+                  </Fragment>
                 ))}
               </tbody>
             </table>

@@ -65,6 +65,8 @@ def test_empresa_puede_iniciar_el_trial_inicial(
     assert respuesta.status_code == 200, respuesta.text
     assert respuesta.json()["suscripcion"]["plan"]["id"] == plan_id
     assert respuesta.json()["suscripcion"]["estado"] == "trial"
+    assert respuesta.json()["suscripcion"]["plan"]["precio"] == 1.0
+    assert respuesta.json()["suscripcion"]["plan"]["moneda"] == "UF"
 
 
 def test_empresa_puede_reactivar_suscripcion_con_el_mismo_plan(
@@ -99,7 +101,13 @@ def test_cancelacion_conserva_acceso_hasta_fin_del_periodo(
             "SELECT periodo_actual_hasta FROM suscripciones "
             "WHERE company_id = :company_id"),
             {"company_id": empresa_a["company_id"]}).scalar_one()
+        evento = conn.execute(text(
+            "SELECT evento, estado FROM suscripcion_eventos "
+            "WHERE suscripcion_id = :id "
+            "ORDER BY ocurrido_at DESC, id DESC LIMIT 1"),
+            {"id": suscripcion["id"]}).one()
     assert periodo_guardado == suscripcion["termino"]
+    assert tuple(evento) == ("cambio_estado", "cancelada")
 
 
 def test_cancelada_vencida_solo_permite_lectura_y_reactivacion(
@@ -208,6 +216,12 @@ def test_solicitud_de_plan_espera_aprobacion_admin_y_conserva_periodo(
     assert respuesta.json()["suscripcion"]["periodo_actual_hasta"] == (
         suscripcion["termino"].isoformat())
     with motor_admin.connect() as conn:
+        evento = conn.execute(text(
+            "SELECT evento, plan_id, precio_contratado, moneda_contratada, "
+            "periodo_contratado FROM suscripcion_eventos "
+            "WHERE suscripcion_id = :id "
+            "ORDER BY ocurrido_at DESC, id DESC LIMIT 1"),
+            {"id": suscripcion["id"]}).one()
         registro = conn.execute(text(
             "SELECT user_id, metadata FROM actividad "
             "WHERE entidad_tipo = 'solicitud_suscripcion' AND entidad_id = :id "
@@ -218,6 +232,9 @@ def test_solicitud_de_plan_espera_aprobacion_admin_y_conserva_periodo(
     assert registro["metadata"]["motivo_resolucion"] == "Revisión autorizada por admin"
     assert registro["metadata"]["cambios"]["plan"]["antes"] == nombre_actual
     assert registro["metadata"]["cambios"]["plan"]["despues"] == nombre_solicitado
+    assert str(evento.plan_id) == plan_solicitado
+    assert tuple(evento)[0] == "cambio_plan"
+    assert tuple(evento)[2:] == (1, "UF", "mensual")
 
 
 def test_solicitud_plan_exige_suscripcion_y_plan_activo(

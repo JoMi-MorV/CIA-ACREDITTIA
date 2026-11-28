@@ -6,7 +6,8 @@ from sqlalchemy.orm import Session
 from .models import (
     Company, Contrato, DocEjemplo, Faena, FaenaPlataforma, RequisitoTemplate, User,
     Factura, Integracion, SyncLog,
-    Plan, Suscripcion,  # Datos comerciales usados por los indicadores Ops
+    Plan, Suscripcion, SuscripcionEvento,
+    # Datos comerciales usados por los indicadores Ops
 )
 from .models_ops import (  # Bloque completo para la consola interna de operaciones
     OpsComponente,
@@ -393,6 +394,9 @@ def run(db: Session) -> None:
             suscripcion = Suscripcion(
                 company_id=empresa.id,
                 plan_id=planes[plan_nombre].id,
+                precio_contratado=planes[plan_nombre].precio,
+                moneda_contratada=planes[plan_nombre].moneda,
+                periodo_contratado=planes[plan_nombre].periodo,
                 estado=estado,
                 trial_hasta=(creada + timedelta(days=14)).date()
                 if estado == "trial" else None,
@@ -424,6 +428,47 @@ def run(db: Session) -> None:
                 pagada_at=emitida + timedelta(days=2)
                 if factura_estado == "pagada" else None,
             ))
+    db.commit()
+
+    # Casos sintéticos idempotentes: upgrade y downgrade quedan registrados
+    # como cambios explícitos, sin modificar precios de catálogo existentes.
+    cambios_demo = (
+        ("DEMO SpA", "Básico", "Pro", "demo-rf-met-01-upgrade-v1"),
+        ("Constructora del Sur SpA", "Pro", "Básico",
+         "demo-rf-met-01-downgrade-v1"),
+    )
+    for nombre, plan_anterior, plan_nuevo, source_key in cambios_demo:
+        suscripcion = suscripciones.get(nombre)
+        if suscripcion is None or db.scalar(
+                select(SuscripcionEvento.id).where(
+                    SuscripcionEvento.source_key == source_key)):
+            continue
+        anterior = planes[plan_anterior]
+        nuevo = planes[plan_nuevo]
+        if suscripcion.plan_id != anterior.id:
+            continue
+        db.execute(text(
+            "SELECT set_config('app.suscripcion_evento_origen', "
+            "'seed_demo', true)"))
+        db.execute(text(
+            "SELECT set_config('app.suscripcion_evento_source_key', "
+            ":source_key, true)"), {"source_key": source_key})
+        suscripcion.plan_id = nuevo.id
+        suscripcion.precio_contratado = nuevo.precio
+        suscripcion.moneda_contratada = nuevo.moneda
+        suscripcion.periodo_contratado = nuevo.periodo
+        suscripcion.updated_at = datetime.now(timezone.utc)
+        db.flush()
+        db.execute(text(
+            "SELECT set_config('app.suscripcion_evento_origen', '', true)"))
+        db.execute(text(
+            "SELECT set_config('app.suscripcion_evento_source_key', '', true)"))
+
+        empresa = db.get(Company, suscripcion.company_id)
+        folio = f"DEMO-{empresa.rut.replace('-', '')}"
+        factura = db.scalar(select(Factura).where(Factura.folio == folio))
+        if factura is not None:
+            factura.monto = float(nuevo.precio) * 38500
     db.commit()
 
     # Integraciones y sincronizaciones: cada cliente muestra una combinación
@@ -654,7 +699,8 @@ def run(db: Session) -> None:
             "clientes_activos": clientes, "altas": altas, "bajas": bajas,
             "churn_clientes_pct": churn,
             "churn_ingresos_pct": round(churn * 0.8, 2),
-            "nrr_pct": round(100 - churn * 0.8, 2),
+            # Sin eventos históricos no se presenta un NRR inventado.
+            "nrr_pct": None,
             "usuarios_totales": usuarios,
             "usuarios_activos": round(usuarios * 0.8),
             "cerrado": True,
@@ -673,7 +719,7 @@ def run(db: Session) -> None:
                 "usuarios": max(1, round(usuarios * proporcion / 15_200_000)),
                 "mrr_clp": round(mrr * proporcion / 15_200_000),
                 "churn_clientes_pct": churn,
-                "nrr_pct": round(100 - churn * 0.8, 2),
+                "nrr_pct": None,
             }
             fila_plan = db.get(MetricasMensualesPlan, (mes, plan.id))
             if fila_plan is None:

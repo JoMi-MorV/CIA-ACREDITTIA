@@ -682,6 +682,9 @@ class Suscripcion(Base):
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=_uuid)
     company_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("companies.id"), unique=True)
     plan_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("planes.id"))
+    precio_contratado: Mapped[float] = mapped_column(Numeric(12, 2))
+    moneda_contratada: Mapped[str] = mapped_column(Text)
+    periodo_contratado: Mapped[str] = mapped_column(Text)
     estado: Mapped[str] = mapped_column(pg_enum('suscripcion_estado'), default="trial")
     trial_hasta: Mapped[date | None] = mapped_column(Date)
     periodo_actual_desde: Mapped[date | None] = mapped_column(Date)
@@ -690,6 +693,24 @@ class Suscripcion(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
     plan: Mapped[Plan] = relationship()
+
+
+class SuscripcionEvento(Base):
+    __tablename__ = "suscripcion_eventos"
+    id: Mapped[int] = mapped_column(BigInteger, Identity(always=True), primary_key=True)
+    suscripcion_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("suscripciones.id", ondelete="CASCADE"))
+    company_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("companies.id", ondelete="CASCADE"))
+    plan_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("planes.id"))
+    estado: Mapped[str] = mapped_column(pg_enum('suscripcion_estado'))
+    precio_contratado: Mapped[float] = mapped_column(Numeric(12, 2))
+    moneda_contratada: Mapped[str] = mapped_column(Text)
+    periodo_contratado: Mapped[str] = mapped_column(Text)
+    evento: Mapped[str] = mapped_column(Text)
+    origen: Mapped[str] = mapped_column(Text, default="api")
+    source_key: Mapped[str | None] = mapped_column(Text, unique=True)
+    ocurrido_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
 
 class SolicitudSuscripcion(Base):

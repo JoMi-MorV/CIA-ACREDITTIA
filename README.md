@@ -2,11 +2,11 @@
 
 ## Estado actual verificado
 
-Actualizado al 25-11-2026; métricas de línea base reconciliadas con el SRS v1.19.
+Actualizado al 28-11-2026; avances reconciliados con el SRS v1.21.
 
-- Avance estimado vigente: **88,9%** para las 37 fichas SRS (`3.288 / 37`).
+- Avance estimado vigente: **90,4%** para las 37 fichas SRS (`3.343 / 37`).
   El promedio de las ocho áreas ADMIN, recalculado desde sus fichas asociadas,
-  es **90,8%**; P0/P1/P2: 95,0%, 86,3% y 89,2%. Son estimaciones de cobertura,
+  es **93,0%**; P0/P1/P2: 95,0%, 88,8% y 89,2%. Son estimaciones de cobertura,
   no aceptación integral ni preparación productiva.
 - RF-SEG-03 queda **IV/100% dentro del alcance temporal acordado**: el usuario
   confirmó el túnel ngrok operativo; la evidencia manual registrada verificó
@@ -577,6 +577,16 @@ o bajas en los indicadores Ops (`/admin/indicadores`). Además, el dashboard
 global ya consumía desde `GET /api/v1/admin/stats` las métricas básicas de
 sesiones y documentos procesados.
 
+**Cierre funcional RF-MET-01 (28-11-2026):** RF-MET-01 queda IV/100% dentro
+del alcance funcional acordado. La migración v26 registra estado, plan y
+términos contratados para calcular NRR consolidado por cohorte; la línea base
+usa el catálogo vigente y el historial inicia el primer día del mes siguiente.
+Los períodos previos no reconstruibles quedan sin dato. Editar el catálogo no
+cambia contratos existentes; un cambio explícito de plan toma sus términos
+vigentes y la cancelación cuenta desde su solicitud. Las variantes
+`Básico`/`Basico` se agrupan solo en la vista, manteniendo IDs y relaciones.
+NRR se presenta consolidado, no por plan.
+
 Los cambios necesarios se incorporaron en el contrato existente de
 `GET /api/v1/admin/stats`, sin crear un endpoint SaaS paralelo:
 
@@ -584,10 +594,17 @@ Los cambios necesarios se incorporaron en el contrato existente de
     estimada de sesiones** desde la vida de refresh tokens. Después se retiró
     de la interfaz para no confundirlo con tiempo activo medido; el campo
     antiguo se conserva en la API solo por compatibilidad.
-- Se agregaron los **usuarios activos diarios (DAU)** y **semanales (WAU)**,
-    calculados sobre usuarios que registraron eventos reales de actividad.
-- Se agregaron las series históricas de DAU de 30 días y WAU de 12 semanas
-    para permitir evolución y comparación temporal.
+- DAU usa el día calendario local y WAU la semana calendario actual (lunes en
+    adelante), ambos en `America/Santiago`; excluyen ADMIN y eventos del sistema.
+- Las series DAU/WAU contienen 30 días y 12 semanas, incluidos los períodos sin
+    actividad. «Usuarios habilitados» cuenta solo cuentas aprobadas y activas.
+- MRR/ARR declara el origen del valor UF y su vigencia; los snapshots históricos
+    conservan el valor UF registrado para su período.
+- La métrica documental identifica revisiones IA y no afirma contar documentos
+    únicos (`documentos_unicos: null`).
+- Se añadieron pruebas focalizadas para valores MRR/ARR conocidos, UF mensual
+    y CLP anual, snapshot ausente frente a cero, semántica DAU/WAU, NRR y
+    normalización visual de planes con IDs preservados.
 - Se mantienen métricas de documentos procesados, MRR, churn, crecimiento y
     flujo de altas/bajas. DAU/WAU y las series de adopción continúan bajo el
     alcance de sus requisitos.
@@ -800,7 +817,7 @@ La navegación de `/admin` queda estructurada en ocho módulos:
     contratos, trabajadores y usuarios, con acceso a la ficha agregada de la
     empresa relacionada.
 - **Métricas SaaS** (`/admin/metricas`): MRR, churn, NRR, altas/bajas,
-    crecimiento, clientes activos, sesiones, DAU/WAU, duración estimada y
+    crecimiento, clientes activos, sesiones, DAU/WAU, tiempo activo medido y
     documentos procesados. MRR y clientes activos se presentan aquí como su
     vista analítica principal y se quitaron de Empresas para no duplicarlos.
 - **Alertas y salud de clientes** (`/admin/salud`): baja acreditación,
@@ -821,17 +838,19 @@ con enlaces previos. Las rutas Ops antiguas de Plataforma, Usuarios e
 Indicadores también redirigen a sus destinos Admin. `/admin` y la entrada Ops
 abren ahora el Dashboard global.
 
-## Cambios a la fecha — 25-11-2026
+## Cambios a la fecha — 28-11-2026
 
-El documento funcional vigente es el [SRS v1.19](documentacion/SRS.md). Esta
+El documento funcional vigente es el [SRS v1.21](documentacion/SRS.md). Esta
 sección resume los cambios relevantes y el estado conocido a la fecha; no
 sustituye los criterios, pendientes ni evidencias detallados en el SRS y la
 [validación actual](documentacion/VALIDACION_ACTUAL.md).
 
-**Resumen del corte:** la suma de las 37 fichas es **88,9% (3.288/37)** y el
-promedio simple de las ocho áreas ADMIN es **90,8%**; P0/P1/P2: 95,0%, 86,3%
-y 89,2%. Las cifras incorporan RF-SEG-03 al 100% en el alcance temporal de la
-demo pública con datos sintéticos. No ponderan
+**Resumen del corte:** la suma de las 37 fichas es **90,4% (3.343/37)** y el
+promedio simple de las ocho áreas ADMIN es **93,0%**; P0/P1/P2: 95,0%, 88,8%
+y 89,2%. Las cifras incorporan RF-MET-01 al 100% en el alcance funcional
+acordado, con pruebas focalizadas; la suite backend completa quedó diferida
+por decisión del usuario. También incorporan RF-SEG-03 al 100% en el alcance
+temporal de la demo pública con datos sintéticos. No ponderan
 las áreas por tamaño. RF-CLI-09
 queda IV/100% en el alcance reducido aceptado; RF-AUD-03 queda IV/100% en
 alcance funcional local; RF-DAS-01 queda
@@ -848,8 +867,8 @@ no es SLA ni certificación de producción. Las suites focalizadas de seguridad
 (76/76), acceso sensible (46/46) y las cargas sintéticas RF-AUD-03 (2/2)
 pasaron. Tras corregir las rutas de migración, la suite backend completa del
 19-11 pasó 526 pruebas, sin fallos y con un warning no bloqueante. Otros
-controles de seguridad, privacidad/retención, RF-AUD-02/03, SMTP real,
-recuperación y continuidad siguen pendientes; producción permanece **NO-GO**.
+controles de seguridad, privacidad/retención, SMTP real, recuperación y
+continuidad siguen pendientes; producción permanece **NO-GO**.
 
 El 17-11 se corrigieron hallazgos de la auditoría general: clasificación
 fail-closed de pagos, límites de lectura para webhooks y carga de archivos, tope

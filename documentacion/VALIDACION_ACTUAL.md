@@ -1,4 +1,54 @@
-# Validación funcional — actualizado al 23 de noviembre de 2026
+# Validación funcional — actualizado al 28 de noviembre de 2026
+
+## RF-MET-01 — cierre funcional — 28 de noviembre de 2026
+
+La migración v26 conserva eventos con estado, plan y términos comerciales
+contratados. El backfill toma el precio, moneda y período actuales del catálogo
+como línea base; el historial comienza el primer día del mes siguiente a la
+migración. No se reconstruyen cambios anteriores no registrados: el NRR de
+esos períodos queda `null`, no cero. Editar el catálogo no altera contratos
+vigentes; un cambio explícito de plan usa los términos actuales del nuevo plan.
+La cancelación se refleja desde su solicitud. La semilla incluye escenarios
+sintéticos de upgrade/downgrade y no fabrica NRR histórico.
+
+Además, se validaron el uso de `America/Santiago` para DAU/WAU, la exclusión de
+ADMIN y eventos del sistema, las series completas de 30 días/12 semanas, el
+requisito de cuenta aprobada y activa para «usuarios habilitados», los valores
+MRR/ARR conocidos para 12,5 UF mensuales y CLP anuales, la fuente/vigencia de
+la configuración UF, un snapshot ausente frente a uno explícito en cero y la
+distinción entre revisiones IA y documentos únicos. El agrupamiento visual de
+`Básico`/`Basico` se probó con entradas sintéticas y conserva los IDs.
+
+Desde `BASE/app/backend`, se ejecutaron en PostgreSQL temporal:
+
+| Selector | Resultado |
+|---|---:|
+| Regresión focalizada de DAU/WAU, métricas MRR, snapshots y `test_nrr_metricas.py` | 6 aprobadas |
+| Normalización MRR mensual UF/anual CLP y regresión de resumen | 2 aprobadas (1 repetida) |
+| Total de pruebas focalizadas únicas | 7 aprobadas, 0 fallidas |
+| `npm run build` en `BASE/app/frontend` | Aprobado |
+| Comprobación runtime del helper de agrupamiento | Aprobada |
+
+Las dos ejecuciones backend mostraron un warning no bloqueante de deprecación
+de Starlette/httpx. Los tests NRR comprobaron 50% con valores conocidos, precio
+contratado, exclusión de períodos previos sin historial y cancelación desde la
+solicitud. `npm run build` compiló y verificó tipos. No se hizo recorrido
+manual de navegador; la validación visual se limitó a build y ejecución
+sintética del helper, conforme a la preferencia por validación automatizada.
+La BD Compose de desarrollo reportó esquema 26 en una consulta de solo lectura;
+no se ejecutó ninguna migración durante esta validación. La suite backend
+completa sigue diferida por decisión del usuario y no se comprobó el esquema
+productivo. RF-MET-01 queda IV/100% dentro del alcance funcional acordado; esto
+no acredita preparación para producción.
+
+La validación focalizada del historial v26 registrada el 25-11-2026 también
+incluyó:
+
+| Selector | Resultado previo |
+|---|---:|
+| `tests/test_esquema.py::test_migracion_v26_inicializa_precio_y_baseline_desde_catalogo` | 1 aprobada |
+| `tests/test_cambios_plan_admin.py::test_solicitud_de_plan_espera_aprobacion_admin_y_conserva_periodo` | 1 aprobada |
+| `tests/test_cambios_plan_admin.py::test_cancelacion_conserva_acceso_hasta_fin_del_periodo` | 1 aprobada |
 
 ## Planes y servicios — validación focalizada — 23 de noviembre de 2026
 

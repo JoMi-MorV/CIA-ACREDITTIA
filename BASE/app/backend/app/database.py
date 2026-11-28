@@ -101,8 +101,9 @@ SCHEMA_SCRIPTS = ["01_esquema.sql", "02_indices.sql", "03_triggers.sql",
                   "22_normalizar_tipo_token_password.sql",
                   "23_respaldo_diario_rpo24h.sql",
                   "24_solicitudes_estado_cuenta.sql",
-                  "25_empresa_rechazada_borrado_auditable.sql"]
-SCHEMA_VERSION = 25
+                  "25_empresa_rechazada_borrado_auditable.sql",
+                  "26_historial_suscripciones_nrr.sql"]
+SCHEMA_VERSION = 26
 MIGRATION_LOCK_ID = 918273        # clave del pg_advisory_lock de migración
 
 
@@ -399,6 +400,8 @@ def apply_schema(schema_dir: str | None = None) -> int:
                 pendientes = ["24_solicitudes_estado_cuenta.sql"]
             elif actual == 24:
                 pendientes = ["25_empresa_rechazada_borrado_auditable.sql"]
+            elif actual == 25:
+                pendientes = ["26_historial_suscripciones_nrr.sql"]
             else:
                 # Por si viene de otra versión intermedia, aplicamos los scripts desde el 06 en adelante
                 pendientes = SCHEMA_SCRIPTS[4:]
@@ -450,7 +453,8 @@ def apply_schema(schema_dir: str | None = None) -> int:
             for version, latest_migration in (
                     (23, "23_respaldo_diario_rpo24h.sql"),
                     (24, "24_solicitudes_estado_cuenta.sql"),
-                    (25, "25_empresa_rechazada_borrado_auditable.sql")):
+                    (25, "25_empresa_rechazada_borrado_auditable.sql"),
+                    (26, "26_historial_suscripciones_nrr.sql")):
                 if actual < version and latest_migration not in pendientes:
                     pendientes.append(latest_migration)
 

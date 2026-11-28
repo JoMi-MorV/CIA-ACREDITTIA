@@ -1,7 +1,7 @@
 # Resumen de requisitos ADMIN
 
-**Corte ADMIN:** 25 de noviembre de 2026  
-**Base documental:** SRS versión 1.16, GAP, `VALIDACION_ACTUAL.md` y el [cronograma de cierre de 2 semanas](CRONOGRAMA_CIERRE_PRODUCCION.md).
+**Corte ADMIN:** 28 de noviembre de 2026  
+**Base documental:** SRS versión 1.21, GAP, `VALIDACION_ACTUAL.md` y el [cronograma de cierre de 2 semanas](CRONOGRAMA_CIERRE_PRODUCCION.md).
 **Propósito:** resumir el estado técnico de las ocho prioridades ADMIN, distinguir lo implementado de lo validado y describir el alcance y las brechas restantes.
 
 Este documento es una guía de revisión, no una aceptación contractual ni una certificación de producción. Los estados reflejan los requisitos y la evidencia descritos en el [SRS](SRS.md) y en [VALIDACION_ACTUAL.md](VALIDACION_ACTUAL.md). `IV` significa implementado y validado dentro del alcance probado; `ISV`, implementado sin validación completa; `PAR`, parcial; `COR`, requiere corrección; y `PEN`, pendiente. Los porcentajes estimados del SRS no equivalen a porcentaje de cumplimiento validado.
@@ -113,7 +113,7 @@ producción.
 | 1 | Dashboard global | **90%** | **RF-DAS-01 IV (100%); RF-DAS-02 PAR (80%)** | RF-DAS-01 validado con universos y estados de documentos alineados, N/A sin denominador, pruebas y revisión visual confirmada. RF-DAS-02 aún requiere sus series de adopción. |
 | 2 | Gestión global de empresas | **90%** | **IV en alcance verificado; rechazo/casos límite pendientes** — RF-EMP-01/02 | Tabla «Empresas (cuentas)» con industria y estado de cuenta; detalle de perfiles y responsables por contrato. Flujo normal de registro/aprobación verificado; falta validar rechazo y transiciones repetidas. |
 | 3 | Buscador global | **100%** | **RF-BUS-01 IV (100%); RF-BUS-02 IV/P0 (100%)** | Autorización por categoría, detalle directo y exportación ZIP con concesiones y alcance validados por pruebas focalizadas. El listado administrativo independiente de usuarios queda en RF-USU. |
-| 4 | Métricas SaaS | **86,7%** | **PAR** — RF-MET-01/03 con pendientes; RF-MET-02 implementado y probado | Salud muestra el tiempo activo medido de RF-MET-02; revisar definiciones/series y distinguir documentos únicos de revisiones IA. |
+| 4 | Métricas SaaS | **95,0%** | **Mixto** — RF-MET-01 **IV/100%**, RF-MET-02 **100%**, RF-MET-03 **PAR/85%** | RF-MET-01 validado con pruebas focalizadas de definiciones, UF/periodos, snapshots, series, revisiones IA, agrupamiento visual y NRR. Quedan pendientes propios de RF-MET-03; la suite backend completa quedó diferida por decisión del usuario. |
 | 5 | Alertas y salud de clientes | **83,3%** | **Mixto:** RF-SAL-01 **PAR**; RF-SAL-02 **ISV**; RF-SAL-03 **ISV** | Promedio de RF-SAL-01 (75%), RF-SAL-02 (80%) y RF-SAL-03 (95%). El usuario confirma reintentos y alertas manualmente; escenarios y umbrales no detallados, porcentajes sin recalcular. Siguen brechas de riesgos de clientes y totales/paginación. |
 | 6 | Usuarios, roles y permisos | **77,5%** | **PAR** — RF-USU-01/02 | El listado ADMIN pagina usuarios y muestra el plan de la empresa como dato informativo; los cambios de alcance invalidan sesiones. El portal permite convertir `company` en `contract_admin` si queda otro `company` activo e invita cuentas nuevas con rol y contrato mediante activación por correo. Sigue pendiente la transferencia de cuentas existentes entre empresas, el historial completo de acceso y la validación integral. |
 | 7 | Auditoría y trazabilidad | **100,0%** | **RF-AUD-01/02/03 al 100% funcional en sus alcances acordados** | RF-AUD-02 cuenta con revisión de eventos, retención, acceso ADMIN auditado, revocación administrativa por acción y protección append-only; 16 pruebas focalizadas pasaron, con un warning no bloqueante. Producción y revisión de históricos permanecen bajo RNF-PRV-01/DEC-08. |
@@ -129,8 +129,8 @@ ponderaciones acordadas por criticidad o esfuerzo. No es porcentaje de pruebas
 aprobadas, aceptación contractual ni preparación para producción.
 
 La cobertura estimada actual de los 37 requisitos (29 funcionales y 8 no funcionales)
-es **89,7% (90% redondeado)** (`3318 / 37`) tras cerrar RF-SEG-01, RF-CLI-09,
-RNF-REP-01, RF-AUD-01 y RF-AUD-02 en sus alcances acordados.
+es **90,4% (90% redondeado)** (`3343 / 37`) tras cerrar RF-SEG-01, RF-CLI-09,
+RNF-REP-01, RF-AUD-01/02 y RF-MET-01 en sus alcances acordados.
 La suma anterior publicada
 (`2888`) no coincidía con los valores de las 37 fichas; la suma previa vigente
 era 2958 (79,9%) antes del botón de autoconcesión. Este es el porcentaje de avance de código más
@@ -221,16 +221,27 @@ presentarse como estimación vigente.
 
 ## 4. Métricas SaaS
 
-**Estado:** PAR — RF-MET-01, RF-MET-02 y RF-MET-03.
+**Estado:** RF-MET-01 **IV/100%**; RF-MET-02 **100%**; RF-MET-03 **PAR/85%**. La prioridad Métricas SaaS promedia **95,0%**.
 
 **Lo que hace hoy**
 
 - Hay indicadores de clientes activos, usuarios habilitados, DAU/WAU, actividad, revisiones de IA y series comerciales.
 - Se cuentan sesiones vigentes usando refresh tokens.
 - RF-MET-02 ya mide minutos activos por usuario único mediante heartbeat de sesión autenticada, pestaña visible e interacción reciente; pausa tras cinco minutos inactivo. La duración promedio estimada por sesión ya no se muestra en la interfaz.
-- Hay documentos procesados y series mensuales, pero debe conservarse la distinción entre revisiones/intentos y documentos únicos.
+- Hay documentos procesados y series mensuales; la API identifica la unidad como revisiones IA y no afirma contar documentos únicos.
 - Salud de clientes presenta uso/adopción, usuarios por plan e industria y la clasificación de clientes sin usuarios, sin actividad o con baja actividad; sus riesgos se pueden desplegar por categoría.
-- La conversión UF tiene un caso mensual probado, pero la respuesta aún requiere identificar fecha/fuente de UF y completar cobertura de períodos/monedas.
+- MRR/ARR se valida con 12,5 UF mensuales y CLP anuales; el resumen expone valor, unidad, fuente y fecha de vigencia de la configuración UF.
+
+**Cierre funcional RF-MET-01 — 28-11-2026:** se validaron definiciones y
+fuentes/unidades visibles, valores MRR/ARR conocidos para UF mensual y CLP
+anual, ausencia de snapshot frente a cero, revisiones IA frente a documentos
+únicos, límites locales y series completas DAU/WAU, agrupamiento visual
+`Básico`/`Basico` con IDs preservados, y NRR consolidado con historial de
+términos. Siete pruebas focalizadas únicas pasaron en PostgreSQL temporal;
+`npm run build` y la comprobación runtime de agrupamiento también pasaron. La
+base Compose de desarrollo ya reportaba esquema 26; no se aplicó migración en
+esta validación. RF-MET-01 queda IV/100% en el alcance funcional acordado; la
+suite backend completa sigue diferida.
 
 **Actualización al 13-10-2026:** los indicadores de uso/adopción, usuarios por
 plan/industria y clientes de baja actividad se encuentran en Salud de clientes,
@@ -253,19 +264,19 @@ concurrentes se suman; los pings de pestañas compartidas se deduplican. El
 backend solo acredita hasta 120 segundos por señal, exige un refresh vigente y
 excluye ADMIN. La retención se conecta a DEC-08. Pasaron 28 pruebas focalizadas
 y el build frontend. Falta revisión visual de la tarjeta y despliegue de la
-migración 20 en el entorno destino. RF-MET-01/03 continúan pendientes, por lo
-que la prioridad Métricas SaaS sigue PAR y su 60% histórico no se recalcula.
+migración 20 en el entorno destino. RF-MET-03 sigue parcial; la prioridad
+Métricas SaaS promedia 95,0%.
 
 **Sugerencias y criterios a considerar**
 
-1. Aprobar un diccionario de métricas: nombre, definición, fuente, ventana temporal, unidad y universo.
+1. El diccionario de RF-MET-01 quedó implementado y validado dentro del alcance acordado: nombre, definición, fuente, ventana, unidad y universo.
 2. Diferenciar “cuentas habilitadas”, “usuarios con actividad”, DAU/WAU y “sesiones vigentes”; no usarlos como equivalentes.
 3. Usar el tiempo activo medido como única métrica de duración visible; no presentar la duración estimada por sesión como sustituto.
-4. Definir si documentos procesados cuenta revisiones, resultados completados o documentos únicos; mostrar estados fallidos/en proceso por separado cuando corresponda.
+4. RF-MET-01 define documentos procesados como revisiones IA, separa sus estados y no los presenta como documentos únicos.
 5. Validar que Salud presente clientes de baja actividad con umbral, ventana temporal y casos sin usuarios/sin actividad.
-6. Identificar fecha y fuente del valor UF; probar períodos mensual/anual, monedas admitidas, suscripción ausente y acceso denegado.
+6. RF-MET-01 expone fuente/vigencia UF y valida MRR/ARR conocido en UF mensual y CLP anual. Mantener el acceso ADMIN y las demás conversiones cubiertas por RF-MET-03.
 
-**Para considerar el punto validado:** diccionario aprobado, cifras contrastadas con fixtures, ausencia de datos diferenciada de cero y etiquetas/unidades/ventanas visibles y coherentes.
+**Para considerar RF-MET-01 validado:** diccionario acordado, cifras contrastadas con fixtures, ausencia de snapshot diferenciada de cero y etiquetas/unidades/ventanas visibles y coherentes. El requisito queda IV/100% en ese alcance; no implica suite completa ni preparación productiva.
 
 ## 5. Alertas y salud de clientes
 
