@@ -2,12 +2,18 @@
 
 ## Estado actual verificado
 
-Actualizado al 28-11-2026; avances reconciliados con el SRS v1.24.
+Actualizado al 28-11-2026; avances reconciliados con el SRS v1.26.
 
-- Avance estimado vigente: **91,7%** para las 37 fichas SRS (`3.393 / 37`).
+- Avance estimado vigente: **92,4%** para las 37 fichas SRS (`3.418 / 37`).
   El promedio de las ocho áreas ADMIN, recalculado desde sus fichas asociadas,
-  es **95,7%**; P0/P1/P2: 95,0%, 91,0% y 89,2%. Son estimaciones de cobertura,
+  es **95,7%**; P0/P1/P2: 95,0%, 92,2% y 89,2%. Son estimaciones de cobertura,
   no aceptación integral ni preparación productiva.
+- RF-CLI-08 queda **IV/100% en el alcance funcional reducido**: perfil personal,
+  administración de usuarios del tenant, invitación/activación y asignación de
+  roles/contrato; la preparación SMTP productiva queda fuera de este porcentaje.
+- En desarrollo, la semilla demo calcula NRR y LTV/CAC con datos sintéticos; el
+  resultado verificado y sus límites están en
+  [Validación actual](documentacion/VALIDACION_ACTUAL.md).
 - RF-USU-01 queda **IV/100% en alcance simplificado**: la empresa invita desde
   el flujo existente; ADMIN lista y gestiona las cuentas, incluida transferencia
   directa auditada. Se validaron cuatro páginas para 10 cuentas de prueba,
@@ -81,9 +87,10 @@ Actualizado al 28-11-2026; avances reconciliados con el SRS v1.24.
 - Gmail SMTP quedó configurado localmente con `smtp.gmail.com:587` y una
   contraseña de aplicación. El servicio fue recargado y el envío de prueba
   a `lp7901341@gmail.com` finalizó correctamente.
-- El usuario aprobó el flujo local de invitación de cuentas al **98%**: el correo
-  llegó a Spam y el enlace permitió activar la cuenta e iniciar sesión. Para
-  producción faltan el remitente corporativo real y la URL pública definitiva.
+- El usuario aprobó el flujo funcional de invitación de cuentas al **100% en
+  alcance reducido**: el correo llegó a Spam y el enlace permitió activar la
+  cuenta e iniciar sesión. El remitente corporativo y la URL pública definitiva
+  quedan como preparación para producción.
 - La recuperación desde **¿Olvidaste tu contraseña?** en `/login` usa el envío
   SMTP y `/reset`. Pasaron 11 pruebas focalizadas y el usuario confirmó que el
   flujo local de recuperación funciona correctamente. En producción falta
@@ -861,16 +868,17 @@ abren ahora el Dashboard global.
 
 ## Cambios a la fecha — 28-11-2026
 
-El documento funcional vigente es el [SRS v1.24](documentacion/SRS.md). Esta
+El documento funcional vigente es el [SRS v1.26](documentacion/SRS.md). Esta
 sección resume los cambios relevantes y el estado conocido a la fecha; no
 sustituye los criterios, pendientes ni evidencias detallados en el SRS y la
 [validación actual](documentacion/VALIDACION_ACTUAL.md).
 
-**Resumen del corte:** la suma de las 37 fichas es **91,7% (3.393/37)** y el
-promedio simple de las ocho áreas ADMIN es **95,7%**; P0/P1/P2: 95,0%, 91,0%
+**Resumen del corte:** la suma de las 37 fichas es **92,4% (3.418/37)** y el
+promedio simple de las ocho áreas ADMIN es **95,7%**; P0/P1/P2: 95,0%, 92,2%
 y 89,2%. Las cifras incorporan RF-MET-01 al 100% en el alcance funcional
 acordado y RF-SAL-01 al 100% en el alcance resumido acordado, ambos con pruebas
-focalizadas; la suite backend completa quedó diferida por decisión del usuario.
+focalizadas, y RF-CLI-08 al 100% en alcance funcional reducido; la suite backend
+completa quedó diferida por decisión del usuario.
 También incorporan RF-SEG-03 al 100% en el alcance
 temporal de la demo pública con datos sintéticos. No ponderan
 las áreas por tamaño. RF-CLI-09
@@ -1094,9 +1102,10 @@ pasó 14/14 y la suite completa posterior, ejecutada el 19-11, pasó 526/526.
   pendientes. Consultar
   [la guía de ngrok](documentacion/LANZAMIENTO_NGROK.md) para una exposición
   temporal.
-- El flujo local de invitación de usuarios está aprobado al 98%; falta configurar
-  en producción el remitente corporativo y la URL pública para activación desde
-  otros dispositivos. La recuperación de contraseña desde login está
+- El flujo funcional de invitación de usuarios está aprobado al 100% en alcance
+  reducido. Configurar en producción el remitente corporativo y la URL pública
+  para activación desde otros dispositivos queda como preparación de despliegue.
+  La recuperación de contraseña desde login está
   implementada, probada y confirmada por el usuario en local; falta validar el
   remitente y la URL pública en producción. Algunas
   integraciones externas y Celery distribuido siguen pendientes.

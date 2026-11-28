@@ -1,18 +1,18 @@
 # Gap Analysis — Acredittia
 
-**Corte vigente:** 28-11-2026 (cierres funcionales RF-MET-01 y RF-SAL-01)  
+**Corte vigente:** 28-11-2026 (cierres funcionales RF-MET-01, RF-SAL-01 y RF-CLI-08)  
 **Estado:** funcionalmente avanzado; **NO-GO** para producción con datos reales.
 
 Este análisis refleja la implementación y la evidencia documentada en el SRS
-v1.24 y en [VALIDACION_ACTUAL.md](./VALIDACION_ACTUAL.md). Distingue entre
+v1.26 y en [VALIDACION_ACTUAL.md](./VALIDACION_ACTUAL.md). Distingue entre
 funcionalidad local, validación en el entorno destino y aceptación para
 producción; una no sustituye a las otras.
 
 ## 1. Resumen ejecutivo
 
-- Cobertura estimada actual de las 37 fichas SRS: **91,7% (3.393/37)**.
+- Cobertura estimada actual de las 37 fichas SRS: **92,4% (3.418/37)**.
 - Promedio estimado de las ocho prioridades ADMIN: **95,7%**.
-- Promedios estimados P0/P1/P2: **95,0% / 91,0% / 89,2%**.
+- Promedios estimados P0/P1/P2: **95,0% / 92,2% / 89,2%**.
 - Son promedios documentales de avance por requisito, no un porcentaje
   ponderado del producto, aceptación contractual ni preparación productiva.
 - El proyecto sigue **NO-GO** hasta cerrar los bloqueos P0 de privacidad
@@ -20,6 +20,11 @@ producción; una no sustituye a las otras.
 
 ### Cierres respaldados dentro de su alcance
 
+- `RF-CLI-08`: perfil personal y gestión de cuentas de empresa IV/100% en el
+  alcance funcional reducido. Invitación, activación, roles, asignación de
+  contrato y aislamiento cuentan con evidencia focalizada; remitente/dominio
+  productivo y otras capacidades explícitamente excluidas no bloquean este
+  porcentaje. No cambia el promedio de las ocho áreas ADMIN.
 - `RF-DAS-01`: dashboard global funcional, con universos acordados y “N/A”
   cuando no hay documentos evaluables.
 - `RF-BUS-01/02`: búsqueda, concesiones, alcance y exportación probados.
@@ -72,7 +77,7 @@ inflar el avance.
 | Auditoría y trazabilidad | 100,0% | `RF-AUD-01/02/03` al 100% en sus alcances funcionales acordados; RF-AUD-02 pasó 16 pruebas focalizadas el 25-11-2026. | La aprobación de producción, aplicación de DEC-08 a datos reales y tratamiento de históricos siguen pendientes en RNF-PRV-01. |
 | Seguridad y aislamiento | 98,8% | Promedio de `RF-SEG-01` 100%, `RF-SEG-02` 95%, `RF-SEG-03` 100% en la demo pública temporal y `RNF-SEG-01` 100%. | Completar el inventario de lecturas sensibles de RF-SEG-02. El usuario confirmó el túnel operativo y el smoke test acreditó login/API protegida en el alcance de desarrollo; la preparación productiva sigue pendiente en el NO-GO general. |
 
-El promedio ADMIN de 95,7% y el promedio SRS de 91,7% no son métricas de
+El promedio ADMIN de 95,7% y el promedio SRS de 92,4% no son métricas de
 preparación para producción. No hay un modelo de ponderación por esfuerzo,
 criticidad o aceptación aprobado.
 

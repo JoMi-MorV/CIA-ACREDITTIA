@@ -1,4 +1,5 @@
 """Datos semilla idempotentes: catálogos, clientes demo y telemetría de Ops."""
+import logging
 from datetime import date, datetime, timedelta, timezone  # Manejo de fechas y deltas en el seed de ops/métricas
 from sqlalchemy import select, text
 from sqlalchemy.orm import Session
@@ -20,6 +21,8 @@ from .models_ops import (  # Bloque completo para la consola interna de operacio
 )
 from .security import hash_password
 from .config import settings
+
+logger = logging.getLogger(__name__)
 
 FAENAS = [
     ("Los Pelambres", "Antofagasta Minerals", "AMSA", "Coquimbo", "#1f6f54", -31.72, -70.49),
@@ -469,6 +472,62 @@ def run(db: Session) -> None:
         factura = db.scalar(select(Factura).where(Factura.folio == folio))
         if factura is not None:
             factura.monto = float(nuevo.precio) * 38500
+    db.commit()
+
+    # Una cohorte sintética permite calcular NRR sin presentar snapshots inventados.
+    mes_nrr = date.today().replace(day=1)
+    apertura_nrr = datetime.combine(
+        mes_nrr, datetime.min.time(), timezone.utc) - timedelta(seconds=1)
+    baselines_nrr = (
+        ("DEMO SpA", "Básico", 10.0),
+        ("Constructora del Sur SpA", "Pro", 5.0),
+    )
+    puede_insertar_eventos = db.scalar(text(
+        "SELECT has_table_privilege("
+        "current_user, 'public.suscripcion_eventos', 'INSERT')"))
+    if puede_insertar_eventos:
+        baselines_nrr_listos = 0
+        for nombre, plan_nombre, precio_inicial in baselines_nrr:
+            empresa = empresas.get(nombre)
+            suscripcion = suscripciones.get(nombre)
+            if (empresa is None or not empresa.es_demo or suscripcion is None
+                    or suscripcion.estado != "activa"):
+                continue
+
+            source_key = (
+                f"seed-demo-nrr-baseline-v1:{mes_nrr:%Y-%m}:{suscripcion.id}")
+            db.execute(text(
+                "INSERT INTO suscripcion_eventos ("
+                "suscripcion_id, company_id, plan_id, estado, "
+                "precio_contratado, moneda_contratada, periodo_contratado, "
+                "evento, origen, source_key, ocurrido_at"
+                ") VALUES ("
+                ":suscripcion_id, :company_id, :plan_id, 'activa', "
+                ":precio, :moneda, :periodo, 'baseline', 'seed_demo', "
+                ":source_key, :ocurrido_at"
+                ") ON CONFLICT (source_key) DO NOTHING"),
+                {
+                    "suscripcion_id": suscripcion.id,
+                    "company_id": empresa.id,
+                    "plan_id": planes[plan_nombre].id,
+                    "precio": precio_inicial,
+                    "moneda": suscripcion.moneda_contratada,
+                    "periodo": suscripcion.periodo_contratado,
+                    "source_key": source_key,
+                    "ocurrido_at": apertura_nrr,
+                })
+            baselines_nrr_listos += 1
+
+        if baselines_nrr_listos == len(baselines_nrr):
+            db.execute(text(
+                "UPDATE ops_ajustes_negocio "
+                "SET historial_suscripciones_desde = :mes "
+                "WHERE id = true AND historial_suscripciones_desde > :mes"),
+                {"mes": mes_nrr})
+    else:
+        logger.warning(
+            "La cohorte NRR demo no se sembró: el rol de base de datos no "
+            "tiene INSERT en suscripcion_eventos")
     db.commit()
 
     # Integraciones y sincronizaciones: cada cliente muestra una combinación

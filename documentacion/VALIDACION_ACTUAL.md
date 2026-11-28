@@ -1,5 +1,23 @@
 # Validación funcional — actualizado al 28 de noviembre de 2026
 
+## Datos sintéticos para ver NRR y LTV/CAC en desarrollo — 28 de noviembre de 2026
+
+Se extendió la semilla idempotente con líneas base históricas `seed_demo` para
+dos suscripciones demo. La configuración de historial se movió al primer día
+del mes actual únicamente cuando su fecha estaba en el futuro; el NRR se obtuvo
+del cálculo por cohorte, no de un valor insertado en el snapshot. La prueba
+`tests/test_demo_seed.py` comprobó **NRR 110,00%** y LTV/CAC positivo en
+PostgreSQL temporal (**1 aprobada**, con un warning no bloqueante de
+Starlette/httpx).
+
+En la base local Compose de desarrollo (esquema 26), se reconstruyó y reinició
+solo la API. Se configuró por el endpoint ADMIN auditado CAC de **$500.000 CLP**
+y margen bruto de **80%**, conservando los demás ajustes. La API respondió
+NRR **110,00%**, churn de ingresos **0,28%** y LTV/CAC **365,9×**; `/health`
+respondió `ok`. La cohorte usa exclusivamente eventos `seed_demo`; estos
+valores y supuestos son sintéticos, no deben interpretarse como métricas reales
+ni trasladarse a producción. No se ejecutó la suite backend completa.
+
 ## RF-SAL-01 — cierre funcional resumido — 28 de noviembre de 2026
 
 Se conservan los criterios iniciales revisables de DEC-04: acreditación bajo
@@ -33,12 +51,13 @@ de producción ni de RF-SAL-02/03.
 
 La migración v26 conserva eventos con estado, plan y términos comerciales
 contratados. El backfill toma el precio, moneda y período actuales del catálogo
-como línea base; el historial comienza el primer día del mes siguiente a la
-migración. No se reconstruyen cambios anteriores no registrados: el NRR de
-esos períodos queda `null`, no cero. Editar el catálogo no altera contratos
-vigentes; un cambio explícito de plan usa los términos actuales del nuevo plan.
-La cancelación se refleja desde su solicitud. La semilla incluye escenarios
-sintéticos de upgrade/downgrade y no fabrica NRR histórico.
+como línea base; el historial comienza el primer día del mes siguiente a la migración. No se
+reconstruyen cambios anteriores no registrados: el NRR de esos períodos queda
+`null`, no cero. Para demostración local, la semilla añade una cohorte separada
+con eventos sintéticos y calcula NRR para el mes actual; no atribuye ese
+historial a clientes reales. Editar el catálogo no altera contratos vigentes;
+un cambio explícito de plan usa los términos actuales del nuevo plan. La
+cancelación se refleja desde su solicitud.
 
 Además, se validaron el uso de `America/Santiago` para DAU/WAU, la exclusión de
 ADMIN y eventos del sistema, las series completas de 30 días/12 semanas, el
@@ -294,13 +313,17 @@ separada en `/api/v1/admin/exports/data`.
 La regresión de respaldos, privacidad y exportación de negocio pasó **37/37**;
 `npm run build` pasó. Quedó un warning no bloqueante de Starlette/httpx.
 
-## Invitaciones de cuentas — 18 de noviembre de 2026
+## RF-CLI-08 — cierre funcional reducido — 28 de noviembre de 2026
 
-**Estado aprobado por el usuario: 98%.** El correo de invitación llegó a Spam
-del destinatario; se abrió el enlace, se creó la contraseña y se inició sesión
-correctamente. El flujo local queda aprobado. El 2% restante corresponde a la
-configuración productiva del remitente corporativo y a confirmar el acceso desde
-la URL pública definitiva.
+**Estado aprobado por el usuario: IV/100% en alcance funcional reducido.** La
+decisión excluye la configuración productiva de SMTP/dominio y el acceso desde
+un dispositivo externo de los criterios funcionales de esta ficha. Esos puntos
+permanecen como preparación de despliegue; no implican que el sistema esté listo
+para producción.
+
+Como evidencia manual reportada el 18-11-2026, el correo de invitación llegó a
+Spam; se abrió el enlace, se creó la contraseña y se inició sesión
+correctamente.
 
 Se implementó el flujo simple de invitación para crear una cuenta dentro de la
 misma empresa:
@@ -322,7 +345,9 @@ python -m pytest tests/test_auth.py -k "invitacion or eliminar_invitacion or emp
 ```
 
 Resultado: **5 aprobadas, 42 excluidas, 0 fallidas**; el build frontend aprobó.
-Una comprobación repetida posterior de eliminación pendiente también pasó.
+Una comprobación repetida posterior de eliminación pendiente también pasó. La
+prueba cubre el flujo funcional local, no la reputación/entrega del remitente ni
+la configuración final de producción.
 
 ## SMTP real — 18 de noviembre de 2026
 

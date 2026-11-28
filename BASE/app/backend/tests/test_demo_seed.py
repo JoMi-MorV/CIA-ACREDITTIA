@@ -1,17 +1,18 @@
 from datetime import date
 
 from sqlalchemy import func, select
+from sqlalchemy.orm import Session
 
 from app import seeds
-from app.database import worker_session
 from app.models import (Alerta, Company, Contrato, Documento,
                         EventoCalendario, Sujeto, User)
 from app.models_ops import OpsDisponibilidadDiaria
 from app.services.vencimientos import recalcular_documentos
 
 
-def test_seed_operacional_demo_es_amplio_y_repetible(app_cliente, admin):
-    with worker_session(is_admin=True) as db:
+def test_seed_operacional_demo_es_amplio_y_repetible(
+        app_cliente, admin, motor_admin):
+    with Session(motor_admin) as db:
         seeds.run(db)
         recalcular_documentos(db)
 
@@ -67,6 +68,7 @@ def test_seed_operacional_demo_es_amplio_y_repetible(app_cliente, admin):
             "/api/v1/admin/ops/indicadores/resumen",
             headers=admin["headers"])
         assert resumen.status_code == 200, resumen.text
+        assert resumen.json()["nrr_pct"] == 110.0
         assert resumen.json()["ltv_cac"]["estado"] == "calculado"
         assert resumen.json()["ltv_cac"]["valor"] > 0
 

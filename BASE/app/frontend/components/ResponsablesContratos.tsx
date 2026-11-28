@@ -218,7 +218,7 @@ export default function ResponsablesContratos() {
       )}
 
       <p className="text-xs text-slate-500">
-        Una cuenta `contract_admin` solo puede tener un contrato asignado. Al asignar una cuenta `company`, perderá su acceso general de empresa. Para invitar cuentas nuevas todavía debe completarse el envío del correo de activación.
+        Una cuenta `contract_admin` solo puede tener un contrato asignado. Al asignar una cuenta `company`, perderá su acceso general de empresa. Para invitar cuentas nuevas, usa Gestión de cuentas.
       </p>
     </section>
   );
