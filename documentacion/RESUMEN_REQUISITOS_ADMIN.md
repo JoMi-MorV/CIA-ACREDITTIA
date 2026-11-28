@@ -1,7 +1,7 @@
 # Resumen de requisitos ADMIN
 
 **Corte ADMIN:** 28 de noviembre de 2026  
-**Base documental:** SRS versión 1.23, GAP, `VALIDACION_ACTUAL.md` y el [cronograma de cierre de 2 semanas](CRONOGRAMA_CIERRE_PRODUCCION.md).
+**Base documental:** SRS versión 1.24, GAP, `VALIDACION_ACTUAL.md` y el [cronograma de cierre de 2 semanas](CRONOGRAMA_CIERRE_PRODUCCION.md).
 **Propósito:** resumir el estado técnico de las ocho prioridades ADMIN, distinguir lo implementado de lo validado y describir el alcance y las brechas restantes.
 
 Este documento es una guía de revisión, no una aceptación contractual ni una certificación de producción. Los estados reflejan los requisitos y la evidencia descritos en el [SRS](SRS.md) y en [VALIDACION_ACTUAL.md](VALIDACION_ACTUAL.md). `IV` significa implementado y validado dentro del alcance probado; `ISV`, implementado sin validación completa; `PAR`, parcial; `COR`, requiere corrección; y `PEN`, pendiente. Los porcentajes estimados del SRS no equivalen a porcentaje de cumplimiento validado.
@@ -115,13 +115,13 @@ producción.
 | 3 | Buscador global | **100%** | **RF-BUS-01 IV (100%); RF-BUS-02 IV/P0 (100%)** | Autorización por categoría, detalle directo y exportación ZIP con concesiones y alcance validados por pruebas focalizadas. El listado administrativo independiente de usuarios queda en RF-USU. |
 | 4 | Métricas SaaS | **95,0%** | **Mixto** — RF-MET-01 **IV/100%**, RF-MET-02 **100%**, RF-MET-03 **PAR/85%** | RF-MET-01 validado con pruebas focalizadas de definiciones, UF/periodos, snapshots, series, revisiones IA, agrupamiento visual y NRR. Quedan pendientes propios de RF-MET-03; la suite backend completa quedó diferida por decisión del usuario. |
 | 5 | Alertas y salud de clientes | **91,7%** | **Mixto:** RF-SAL-01 **IV/100% en alcance resumido**; RF-SAL-02 **ISV**; RF-SAL-03 **ISV** | RF-SAL-01 valida DEC-04, universos, casos sin datos y totales reales con muestra top-25/top-50. Paginación queda fuera del alcance aprobado; persisten brechas operacionales y de trazabilidad de RF-SAL-02/03. |
-| 6 | Usuarios, roles y permisos | **77,5%** | **PAR** — RF-USU-01/02 | El listado ADMIN pagina usuarios y muestra el plan de la empresa como dato informativo; los cambios de alcance invalidan sesiones. El portal permite convertir `company` en `contract_admin` si queda otro `company` activo e invita cuentas nuevas con rol y contrato mediante activación por correo. Sigue pendiente la transferencia de cuentas existentes entre empresas, el historial completo de acceso y la validación integral. |
+| 6 | Usuarios, roles y permisos | **90,0%** | **Mixto:** RF-USU-01 **IV/100%**; RF-USU-02 **PAR/80%** | Invitación por el flujo de empresa; consola ADMIN paginada, revocación/reactivación y transferencia directa a empresa aprobada con motivo/auditoría. La matriz exhaustiva y el aislamiento de RF-USU-02 siguen pendientes. |
 | 7 | Auditoría y trazabilidad | **100,0%** | **RF-AUD-01/02/03 al 100% funcional en sus alcances acordados** | RF-AUD-02 cuenta con revisión de eventos, retención, acceso ADMIN auditado, revocación administrativa por acción y protección append-only; 16 pruebas focalizadas pasaron, con un warning no bloqueante. Producción y revisión de históricos permanecen bajo RNF-PRV-01/DEC-08. |
 | 8 | Seguridad y aislamiento | **98,8%** | **RF-SEG-01 IV (100%)**; RF-SEG-02 PAR (95%); RF-SEG-03 IV (100%, demo pública temporal); RNF-SEG-01 IV (100%) | El túnel público funciona y la evidencia registrada cubre `/login` y el rechazo anónimo de API; RF-SEG-02 conserva el inventario de otras lecturas sensibles. |
 
 ### Estimación global del corte
 
-**Avance funcional ADMIN estimado: 94,1% (94% redondeado)**. Incluye la
+**Avance funcional ADMIN estimado: 95,7% (96% redondeado)**. Incluye la
 actualización de RF-BUS-01 y RF-BUS-02 al 100%, RF-SEG-03 al 100% en el alcance
 de desarrollo con ngrok y los
 avances documentados de salud, auditoría, privacidad, respaldos e integraciones. No hay
@@ -129,7 +129,7 @@ ponderaciones acordadas por criticidad o esfuerzo. No es porcentaje de pruebas
 aprobadas, aceptación contractual ni preparación para producción.
 
 La cobertura estimada actual de los 37 requisitos (29 funcionales y 8 no funcionales)
-es **91,0% (91% redondeado)** (`3368 / 37`) tras cerrar RF-SEG-01, RF-CLI-09,
+es **91,7% (92% redondeado)** (`3393 / 37`) tras cerrar RF-SEG-01, RF-CLI-09,
 RNF-REP-01, RF-AUD-01/02, RF-MET-01 y RF-SAL-01 en sus alcances acordados.
 La suma anterior publicada
 (`2888`) no coincidía con los valores de las 37 fichas; la suma previa vigente
@@ -303,30 +303,30 @@ Métricas SaaS promedia 95,0%.
 
 ## 6. Usuarios, roles y permisos
 
-**Estado:** PAR — RF-USU-01 y RF-USU-02.
+**Estado:** Mixto — RF-USU-01 IV/100% en alcance simplificado; RF-USU-02 PAR/80%.
 
 **Lo que hace hoy**
 
 - Existen roles `admin`, `company` y `contract_admin`, alcance por empresa/contrato, listado y cambios administrativos de estado.
 - El esquema actual vincula cada usuario a un único `company_id` y un único `contrato_id`; no permite membresías multiempresa ni varios contratos por cuenta `contract_admin`.
+- La invitación y activación se realizan en el flujo existente de la empresa: `/gestion-cuentas` crea una cuenta con rol/contrato y envía el enlace; no se añade una invitación global ADMIN.
 - En el portal, el registro solicita el nombre del usuario inicial y el perfil personal permite editar nombre, correo y contraseña. En «Ver como empresa», `/perfil` muestra el perfil de la empresa (nombre/correo editables; RUT/estado de solo lectura), no la identidad personal de ADMIN.
 - `/gestion-cuentas` lista, busca, pagina y administra cuentas del tenant. En `/contratos`, ADMIN impersonando puede ver y gestionar responsables. Se puede asignar una cuenta `company` a un contrato con confirmación doble; el API conserva `ULTIMO_ADMINISTRADOR` si sería el último usuario `company` activo. Cuentas `contract_admin` existentes pueden reasignarse entre contratos.
-- La regresión `tests/test_auth.py` + `tests/test_tenants.py` pasó 71/71 el 15-10-2026. El 18-11-2026 se completó la invitación de cuentas nuevas: `/company/usuarios` crea la cuenta dentro del `company_id`, asigna el rol y el contrato de acceso, entrega el enlace de activación por SMTP y `/reset` crea la contraseña. La transferencia de una cuenta existente entre empresas sigue pendiente.
-- La reactivación de cuentas e invalidación de sesiones anteriores está implementada y probada en pruebas aisladas. La migración v9 añadió `auth_version`; el esquema que exige actualmente la API es v11. No se afirma que cada entorno destino esté ya migrado.
-- El listado administrativo de usuarios pagina los resultados; la navegación para universos mayores de 100 ya no es una brecha identificada.
+- La regresión `tests/test_auth.py` + `tests/test_tenants.py` pasó 71/71 el 15-10-2026. El 18-11-2026 se completó la invitación de cuentas nuevas: `/company/usuarios` crea la cuenta dentro del `company_id`, asigna el rol y el contrato de acceso, entrega el enlace de activación por SMTP y `/reset` crea la contraseña. La transferencia directa ADMIN está aprobada; el flujo de solicitud iniciado por una cuenta de empresa queda fuera del alcance.
+- La reactivación de cuentas e invalidación de sesiones anteriores está implementada y probada: cuentas revocadas no conservan acceso API ni refresh token; reactivar exige nuevo login. La API exige esquema v26; no se afirma que cada entorno destino esté ya migrado.
+- El listado ADMIN muestra 25 cuentas por página, con búsqueda, ordenamiento, totales y navegación. La regresión acotada crea 10 cuentas y recorre cuatro páginas (`page_size=3`), comprobando que no hay omisiones ni duplicados.
 - Backend valida que el contrato pertenezca a la empresa; la interfaz puede enviar combinaciones inválidas que backend rechaza.
 - El último acceso se conserva en `last_login_at`, pero no sustituye un historial de autenticación.
-- Desde la consola ADMIN, cualquier cambio de rol, empresa o contrato requiere confirmación contextual y motivo de al menos 12 caracteres. El backend audita actor, motivo y valores anteriores/nuevos e invalida sesiones; las pruebas específicas añadidas para este flujo están pendientes de ejecución.
+- Desde la consola ADMIN, cambios de rol, empresa o contrato requieren confirmación contextual y motivo de al menos 12 caracteres. La transferencia reemplaza la empresa, se limita a destinos aprobados, no hereda contratos, queda auditada e invalida sesiones. DEC-13 se actualiza a transferencia directa ADMIN, aprobada por el usuario el 28-11-2026.
 
 **Sugerencias y criterios a considerar**
 
-1. Aprobar la matriz de roles y permisos por empresa/contrato, incluyendo ADMIN y cuentas sin empresa.
-2. Probar que cambiar cuerpo, URL o identificadores nunca permita acceder a otra empresa/contrato.
-3. Asegurar que rol, empresa y contrato se guarden como una combinación coherente, sin cambios parciales cuando hay error.
-4. Completar la transferencia justificada de cuentas existentes entre empresas y su autorización/aceptación; la invitación y activación de cuentas nuevas ya están implementadas.
-5. Validar en navegador crear/editar/revocar/reactivar y cambiar rol/empresa/contrato; comprobar consecuencias, motivo obligatorio, auditoría, errores e identidad del destinatario.
-6. Aplicar y validar la migración pendiente en el entorno destino antes de considerar operativo el flujo allí.
-7. DEC-13 es una propuesta pendiente de aprobación del cliente: solicitud justificada por `company` o `contract_admin`; primero acepta el titular y luego ADMIN revisa. Ambas etapas deben completarse dentro de 14 días desde el envío; rechazo/expiración no cambian empresa/permisos. La alternativa recomendada es transferir la cuenta: retirar acceso de origen y asignar explícitamente el acceso de destino, sin heredar contratos. No implementar antes de la aprobación y validar aislamiento.
+1. Completar la matriz de roles y permisos por empresa/contrato, incluyendo ADMIN y cuentas sin empresa; esto continúa en RF-USU-02.
+2. Probar en profundidad que cambiar cuerpo, URL o identificadores nunca permita acceder a otra empresa/contrato.
+3. Mantener la validación atómica de rol, empresa y contrato y las pruebas de aislamiento bajo RF-USU-02.
+4. Transferir directamente solo a empresas aprobadas; asignar explícitamente cualquier contrato de destino. La operación requiere motivo, queda auditada e invalida sesiones, según DEC-13 actualizado.
+5. La invitación global ADMIN no se implementa en este alcance: las nuevas cuentas se invitan desde el portal de empresa y ADMIN las gestiona después.
+6. La validación productiva/migración de cada entorno y el historial de autenticación no forman parte del cierre funcional RF-USU-01; revisar el primero antes de operar en destino y seguir el segundo en RF-AUD-02.
 
 **Para considerar el punto validado:** matriz probada contra API, aislamiento empresa/contrato, ciclo completo de usuario y navegación sin omisiones; ninguna cuenta revocada conserva acceso o refresh válido.
 

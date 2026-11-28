@@ -2,12 +2,18 @@
 
 ## Estado actual verificado
 
-Actualizado al 28-11-2026; avances reconciliados con el SRS v1.23.
+Actualizado al 28-11-2026; avances reconciliados con el SRS v1.24.
 
-- Avance estimado vigente: **91,0%** para las 37 fichas SRS (`3.368 / 37`).
+- Avance estimado vigente: **91,7%** para las 37 fichas SRS (`3.393 / 37`).
   El promedio de las ocho áreas ADMIN, recalculado desde sus fichas asociadas,
-  es **94,1%**; P0/P1/P2: 95,0%, 89,9% y 89,2%. Son estimaciones de cobertura,
+  es **95,7%**; P0/P1/P2: 95,0%, 91,0% y 89,2%. Son estimaciones de cobertura,
   no aceptación integral ni preparación productiva.
+- RF-USU-01 queda **IV/100% en alcance simplificado**: la empresa invita desde
+  el flujo existente; ADMIN lista y gestiona las cuentas, incluida transferencia
+  directa auditada. Se validaron cuatro páginas para 10 cuentas de prueba,
+  sin omisiones ni duplicados. Revocación/reactivación tienen pruebas previas;
+  la corrida focalizada agrupada de esta revisión no terminó. Los límites de matriz
+  y seguridad pertenecen a RF-USU-02.
 - RF-SAL-01 queda **IV/100% en el alcance resumido acordado**: umbrales DEC-04,
   universo de actividad, empresas sin datos evaluables y totales reales para
   las vistas top-25/top-50 se validaron con cuatro pruebas focalizadas y build.
@@ -668,17 +674,25 @@ reutilizó el modelo existente de `users`, con los roles `admin`, `company` y
 `contract_admin`, junto con `company_id`, `contrato_id`, `activo` y
 `last_login_at`.
 
-Se implementó lo siguiente:
+El alcance de RF-USU-01 usa el flujo existente de invitación del administrador
+de empresa (`POST /api/v1/company/usuarios` y activación en `/reset`); no añade
+una acción de invitación global ADMIN. La consola gestiona las cuentas después
+de creadas. Se implementó lo siguiente:
 
 - **Listado global de usuarios:** `GET /api/v1/admin/users`, con usuario,
     email, rol, empresa, contrato, estado y último acceso.
 - **Cambio de rol:** `PATCH /api/v1/admin/users/{user_id}` permite cambiar
     entre `admin`, `company` y `contract_admin`.
 - **Asignación por empresa:** los roles `company` y `contract_admin` exigen
-    una empresa válida.
+    una empresa existente; al transferir, el destino debe estar aprobado.
 - **Asignación por contrato:** `contract_admin` exige además un contrato que
     pertenezca a la empresa seleccionada. El rol `company` elimina el alcance
     de contrato y `admin` queda sin empresa ni contrato.
+- **Transferencia directa ADMIN:** reemplaza la empresa anterior, no conserva
+    permisos de contrato y requiere destino aprobado, confirmación y motivo;
+    el cambio se audita y revoca sesiones anteriores, según DEC-13.
+- **Paginación global:** la consola presenta 25 cuentas por página con total y
+    navegación; la API permite `page_size` de hasta 100.
 - **Revocación:** `POST /api/v1/admin/users/{user_id}/revoke` desactiva la
     cuenta sin borrar la identidad ni su historial. No se permite que un
     administrador revoque su propia cuenta.
@@ -847,13 +861,13 @@ abren ahora el Dashboard global.
 
 ## Cambios a la fecha — 28-11-2026
 
-El documento funcional vigente es el [SRS v1.23](documentacion/SRS.md). Esta
+El documento funcional vigente es el [SRS v1.24](documentacion/SRS.md). Esta
 sección resume los cambios relevantes y el estado conocido a la fecha; no
 sustituye los criterios, pendientes ni evidencias detallados en el SRS y la
 [validación actual](documentacion/VALIDACION_ACTUAL.md).
 
-**Resumen del corte:** la suma de las 37 fichas es **91,0% (3.368/37)** y el
-promedio simple de las ocho áreas ADMIN es **94,1%**; P0/P1/P2: 95,0%, 89,9%
+**Resumen del corte:** la suma de las 37 fichas es **91,7% (3.393/37)** y el
+promedio simple de las ocho áreas ADMIN es **95,7%**; P0/P1/P2: 95,0%, 91,0%
 y 89,2%. Las cifras incorporan RF-MET-01 al 100% en el alcance funcional
 acordado y RF-SAL-01 al 100% en el alcance resumido acordado, ambos con pruebas
 focalizadas; la suite backend completa quedó diferida por decisión del usuario.

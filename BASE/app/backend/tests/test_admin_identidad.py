@@ -1,5 +1,9 @@
+import uuid
+
 from sqlalchemy import text
 
+from app.database import worker_session
+from app.models import Company, User
 from tests.conftest import API
 
 
@@ -37,6 +41,52 @@ def test_listado_usuarios_paginado(app_cliente, admin, empresa_a, empresa_b):
     assert primera["page"] == 1 and segunda["page"] == 2
     assert len(primera["items"]) == len(segunda["items"]) == 1
     assert primera["items"][0]["id"] != segunda["items"][0]["id"]
+
+
+def test_listado_usuarios_pagina_todas_las_cuentas_de_prueba(
+        app_cliente, admin, empresa_a):
+    prefijo = "rfusu-pagination-"
+    with worker_session(is_admin=True) as db:
+        usuarios = [
+            User(
+                email=f"{prefijo}{indice}@test.local",
+                password_hash="hash-de-prueba",
+                role="company",
+                company_id=uuid.UUID(empresa_a["company_id"]),
+                nombre=f"Cuenta paginada {indice}",
+                activo=True,
+                status="approved",
+            )
+            for indice in range(10)
+        ]
+        db.add_all(usuarios)
+        db.flush()
+        ids_esperados = {str(usuario.id) for usuario in usuarios}
+        db.commit()
+
+    ids_recibidos = []
+    pagina = 1
+    while True:
+        respuesta = app_cliente.get(
+            f"{API}/admin/users",
+            headers=admin["headers"],
+            params={
+                "page": pagina,
+                "page_size": 3,
+                "search": prefijo,
+            },
+        )
+        assert respuesta.status_code == 200, respuesta.text
+        datos = respuesta.json()
+        assert datos["total"] == 10
+        assert datos["total_pages"] == 4
+        ids_recibidos.extend(item["id"] for item in datos["items"])
+        if pagina == datos["total_pages"]:
+            break
+        pagina += 1
+
+    assert len(ids_recibidos) == 10
+    assert set(ids_recibidos) == ids_esperados
 
 
 def test_listado_usuarios_ordenamiento_por_columnas_y_paginacion(
@@ -151,3 +201,63 @@ def test_cambio_de_alcance_guarda_motivo_y_valores_en_auditoria(
         "antes": empresa_a["company_id"], "despues": empresa_b["company_id"]}
     assert entry["cambios"]["contrato_id"] == {
         "antes": None, "despues": contrato_b["id"]}
+
+
+def test_transferencia_directa_no_hereda_contrato_de_origen(
+        app_cliente, admin, empresa_a, empresa_b, contrato_a):
+    usuario_id = empresa_a["user_id"]
+    cambio_a_contrato = app_cliente.patch(
+        f"{API}/admin/users/{usuario_id}",
+        headers=admin["headers"],
+        json={
+            "role": "contract_admin",
+            "company_id": empresa_a["company_id"],
+            "contrato_id": contrato_a["id"],
+            "motivo": "Asignación temporal al contrato de origen",
+        },
+    )
+    assert cambio_a_contrato.status_code == 200, cambio_a_contrato.text
+
+    transferencia = app_cliente.patch(
+        f"{API}/admin/users/{usuario_id}",
+        headers=admin["headers"],
+        json={
+            "role": "company",
+            "company_id": empresa_b["company_id"],
+            "contrato_id": None,
+            "motivo": "Transferencia aprobada a otra empresa",
+        },
+    )
+    assert transferencia.status_code == 200, transferencia.text
+    assert transferencia.json()["company_id"] == empresa_b["company_id"]
+    assert transferencia.json()["role"] == "company"
+    assert transferencia.json()["contrato_id"] is None
+
+
+def test_transferencia_directa_exige_empresa_destino_aprobada(
+        app_cliente, admin, empresa_a, empresa_b):
+    with worker_session(is_admin=True) as db:
+        destino = db.get(Company, uuid.UUID(empresa_b["company_id"]))
+        assert destino is not None
+        destino.status = "pending"
+        db.commit()
+
+    respuesta = app_cliente.patch(
+        f"{API}/admin/users/{empresa_a['user_id']}",
+        headers=admin["headers"],
+        json={
+            "role": "company",
+            "company_id": empresa_b["company_id"],
+            "contrato_id": None,
+            "motivo": "Transferencia aprobada a otra empresa",
+        },
+    )
+    assert respuesta.status_code == 400
+    assert respuesta.json()["error"]["code"] == "EMPRESA_DESTINO_NO_APROBADA"
+
+    usuario = app_cliente.get(
+        f"{API}/admin/users",
+        headers=admin["headers"],
+        params={"search": empresa_a["email"]},
+    ).json()["items"][0]
+    assert usuario["company_id"] == empresa_a["company_id"]

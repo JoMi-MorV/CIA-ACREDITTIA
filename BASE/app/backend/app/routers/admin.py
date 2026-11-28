@@ -963,8 +963,13 @@ def editar_admin_user(user_id: uuid.UUID, body: AdminUserPatch,
         raise err(400, "ROL_INVALIDO",
                   "role debe ser admin, company o contract_admin")
 
-    if company_id and not db.get(Company, company_id):
+    empresa_destino = db.get(Company, company_id) if company_id else None
+    if company_id and empresa_destino is None:
         raise err(404, "EMPRESA_INEXISTENTE", "La empresa no existe")
+    if (company_id != user.company_id and empresa_destino
+            and empresa_destino.status != "approved"):
+        raise err(400, "EMPRESA_DESTINO_NO_APROBADA",
+                  "La empresa de destino debe estar aprobada")
     if contrato_id:
         contrato = db.get(Contrato, contrato_id)
         if not contrato or contrato.company_id != company_id:

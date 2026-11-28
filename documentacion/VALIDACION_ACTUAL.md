@@ -79,6 +79,34 @@ incluyó:
 | `tests/test_cambios_plan_admin.py::test_solicitud_de_plan_espera_aprobacion_admin_y_conserva_periodo` | 1 aprobada |
 | `tests/test_cambios_plan_admin.py::test_cancelacion_conserva_acceso_hasta_fin_del_periodo` | 1 aprobada |
 
+## RF-USU-01 — paginación con 10 cuentas — 28 de noviembre de 2026
+
+Desde `BASE/app/backend`, se ejecutó:
+`python -m pytest tests/test_admin_identidad.py::test_listado_usuarios_pagina_todas_las_cuentas_de_prueba -q`.
+Resultado: **1 aprobada, 0 fallidas, 94,73 s** y un warning de deprecación
+Starlette/httpx. La prueba crea 10 cuentas, solicita páginas de 3 y recorre las
+cuatro páginas, comprobando total, cantidad de páginas e IDs sin omisiones ni
+duplicados.
+
+El tiempo incluye la preparación global de la suite: `tests/conftest.py`
+arranca PostgreSQL 16 embebido al importar y aplica el esquema/migraciones
+antes de las pruebas. Además, la serialización de cada usuario consulta datos
+relacionados, por lo que las pruebas de volumen multiplican lecturas. El tiempo
+no es una medición aislada del endpoint ni un benchmark. Este alcance no valida
+más de 10 cuentas ni carga de producción.
+
+También pasaron, ejecutadas individualmente, `test_transferencia_directa_no_hereda_contrato_de_origen`
+(1 aprobada en 93,95 s) y `test_transferencia_directa_exige_empresa_destino_aprobada`
+(1 aprobada en 112,51 s). Ambas mostraron el warning no bloqueante Starlette/httpx.
+En la segunda, el volcado de `faulthandler` a los 90 s mostró la espera en
+`psycopg` durante `seeds.py:327`, dentro del arranque del `TestClient`; el test
+terminó aprobado después. Esto confirma que el tiempo de inicio de la aplicación
+y la siembra contribuyen de forma importante al retraso.
+
+La corrida agrupada de identidad, reactivación e invitación no terminó: se
+interrumpió tras más de 10 minutos sin resultado final. No se considera una
+validación aprobada de ese grupo ni de la suite backend completa.
+
 ## Planes y servicios — validación focalizada — 23 de noviembre de 2026
 
 - Desde `BASE/app/backend`, `python -m pytest -q tests/test_admin_identidad.py`
