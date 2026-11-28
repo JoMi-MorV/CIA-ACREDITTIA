@@ -18,8 +18,8 @@ from zoneinfo import ZoneInfo
 import pytest
 
 from app.database import worker_session
-from app.models import Actividad, Company, Documento, User
-from tests.conftest import API
+from app.models import Alerta, Actividad, Company, Contrato, Documento, User
+from tests.conftest import API, rut_valido
 
 ENVOLTURA = {"items", "page", "page_size", "total", "total_pages"}
 COMPONENTES = {"api", "db", "workers", "storage", "ia", "integraciones"}
@@ -105,6 +105,205 @@ def test_stats_incluye_empresa_aprobada_sin_usuarios(app_cliente, admin):
     assert item["usuarios"] == 0
     assert item["usuarios_activos"] == 0
     assert item["actividad_pct"] == 0
+    no_evaluables = respuesta.json()["salud_clientes"][
+        "empresas_sin_documentos_evaluables"]
+    assert any(x["company_id"] == company_id for x in no_evaluables)
+
+
+def test_stats_baja_actividad_solo_cuenta_usuarios_habilitados(
+        app_cliente, admin):
+    ahora = datetime.now(timezone.utc)
+    with worker_session(is_admin=True) as db:
+        admin_user = db.query(User).filter(User.role == "admin").one()
+
+        def crear_empresa(nombre, rut_num, usuarios_habilitados,
+                          usuarios_inactivos=0):
+            company = Company(
+                nombre=nombre, rut=rut_valido(rut_num),
+                email=f"{uuid.uuid4()}@empresa.cl", status="approved")
+            db.add(company)
+            db.flush()
+            usuarios = []
+            for indice in range(usuarios_habilitados + usuarios_inactivos):
+                habilitado = indice < usuarios_habilitados
+                usuario = User(
+                    email=f"{uuid.uuid4()}@empresa.cl",
+                    password_hash="hash-de-prueba",
+                    role="company", company_id=company.id,
+                    status="approved", activo=habilitado)
+                db.add(usuario)
+                usuarios.append(usuario)
+            db.flush()
+            return company, usuarios
+
+        sin_actividad, usuarios_sin_actividad = crear_empresa(
+            "Empresa con actividad no elegible", 30, 1, 1)
+        al_cincuenta, usuarios_al_cincuenta = crear_empresa(
+            "Empresa al cincuenta", 31, 2)
+        bajo_umbral, usuarios_bajo_umbral = crear_empresa(
+            "Empresa bajo el umbral", 32, 3)
+
+        db.add_all([
+            Actividad(
+                company_id=sin_actividad.id,
+                user_id=usuarios_sin_actividad[1].id,
+                tipo="actualizacion", modulo="test",
+                descripcion="actividad de usuario deshabilitado",
+                created_at=ahora),
+            Actividad(
+                company_id=sin_actividad.id, user_id=admin_user.id,
+                tipo="actualizacion", modulo="test",
+                descripcion="actividad de ADMIN",
+                created_at=ahora),
+            Actividad(
+                company_id=sin_actividad.id, user_id=None,
+                tipo="actualizacion", modulo="test",
+                descripcion="actividad automatica",
+                created_at=ahora),
+            Actividad(
+                company_id=al_cincuenta.id,
+                user_id=usuarios_al_cincuenta[0].id,
+                tipo="actualizacion", modulo="test",
+                descripcion="actividad exactamente al 50%",
+                created_at=ahora),
+            Actividad(
+                company_id=bajo_umbral.id,
+                user_id=usuarios_bajo_umbral[0].id,
+                tipo="actualizacion", modulo="test",
+                descripcion="actividad bajo el 50%",
+                created_at=ahora),
+        ])
+        db.commit()
+        sin_actividad_id = str(sin_actividad.id)
+        al_cincuenta_id = str(al_cincuenta.id)
+        bajo_umbral_id = str(bajo_umbral.id)
+
+    respuesta = app_cliente.get(f"{API}/admin/stats", headers=admin["headers"])
+    assert respuesta.status_code == 200, respuesta.text
+    clientes = {
+        item["company_id"]: item
+        for item in respuesta.json()["actividad_global"]["clientes_baja_actividad"]
+    }
+    assert clientes[sin_actividad_id]["clasificacion"] == "usuarios_sin_actividad"
+    assert clientes[sin_actividad_id]["usuarios_activos"] == 0
+    assert clientes[bajo_umbral_id]["clasificacion"] == "baja_actividad"
+    assert clientes[bajo_umbral_id]["actividad_pct"] == 33
+    assert al_cincuenta_id not in clientes
+
+
+def test_stats_acreditacion_usa_umbral_estricto_y_separa_sin_datos(
+        app_cliente, admin, empresa_a, faena_pelambres):
+    faena_id = uuid.UUID(faena_pelambres["id"])
+    with worker_session(is_admin=True) as db:
+        def crear_empresa_con_contrato(nombre, rut_num):
+            company = Company(
+                nombre=nombre, rut=rut_valido(rut_num),
+                email=f"{uuid.uuid4()}@empresa.cl", status="approved")
+            db.add(company)
+            db.flush()
+            contrato = Contrato(
+                company_id=company.id, faena_id=faena_id, nombre=nombre,
+                estado="vigente", ciclo_estado="activo")
+            db.add(contrato)
+            db.flush()
+            return company, contrato
+
+        bajo_umbral, contrato_bajo = crear_empresa_con_contrato(
+            "Empresa bajo 70", 40)
+        en_umbral, contrato_en = crear_empresa_con_contrato(
+            "Empresa en 70", 41)
+        sin_evaluables, contrato_sin = crear_empresa_con_contrato(
+            "Empresa sin evaluables", 42)
+
+        def agregar_documentos(empresa, contrato, estados, obligatorio=True):
+            db.add_all([
+                Documento(
+                    company_id=empresa.id, contrato_id=contrato.id,
+                    titulo=f"Documento {indice}",
+                    obligatorio=obligatorio, estado=estado,
+                    estado_calc=estado, es_emsipor=False)
+                for indice, estado in enumerate(estados)
+            ])
+
+        agregar_documentos(
+            bajo_umbral, contrato_bajo, ["ok"] * 6 + ["falta"] * 4)
+        agregar_documentos(
+            en_umbral, contrato_en, ["ok"] * 7 + ["falta"] * 3)
+        agregar_documentos(
+            sin_evaluables, contrato_sin, ["falta"], obligatorio=False)
+        db.commit()
+        bajo_umbral_id = str(bajo_umbral.id)
+        en_umbral_id = str(en_umbral.id)
+        sin_evaluables_id = str(sin_evaluables.id)
+
+    respuesta = app_cliente.get(f"{API}/admin/stats", headers=admin["headers"])
+    assert respuesta.status_code == 200, respuesta.text
+    salud = respuesta.json()["salud_clientes"]
+    acreditacion = {
+        item["company_id"]: item
+        for item in salud["empresas_baja_acreditacion"]
+    }
+    assert acreditacion[bajo_umbral_id]["acreditacion_pct"] == 60
+    assert en_umbral_id not in acreditacion
+    no_evaluables = {
+        item["company_id"] for item in salud[
+            "empresas_sin_documentos_evaluables"]
+    }
+    assert sin_evaluables_id in no_evaluables
+
+
+def test_stats_salud_devuelve_totales_y_resumenes_limitados(
+        app_cliente, admin, empresa_a, faena_pelambres):
+    faena_id = uuid.UUID(faena_pelambres["id"])
+    with worker_session(is_admin=True) as db:
+        for indice in range(26):
+            contrato = Contrato(
+                company_id=empresa_a["company_id"], faena_id=faena_id,
+                nombre=f"Contrato riesgo {indice}",
+                estado="vigente", ciclo_estado="activo")
+            db.add(contrato)
+            db.flush()
+            documentos = [
+                Documento(
+                    company_id=empresa_a["company_id"],
+                    contrato_id=contrato.id,
+                    titulo=f"Pendiente requerido {indice}-{documento}",
+                    obligatorio=True, estado="falta", estado_calc="falta")
+                for documento in range(3)
+            ]
+            db.add_all(documentos)
+
+        opcional = Contrato(
+            company_id=empresa_a["company_id"], faena_id=faena_id,
+            nombre="Contrato solo opcionales",
+            estado="vigente", ciclo_estado="activo")
+        db.add(opcional)
+        db.flush()
+        db.add_all([
+            Documento(
+                company_id=empresa_a["company_id"], contrato_id=opcional.id,
+                titulo=f"Pendiente opcional {indice}", obligatorio=False,
+                estado="falta", estado_calc="falta")
+            for indice in range(4)
+        ])
+        db.add_all([
+            Alerta(
+                company_id=empresa_a["company_id"], severidad="media",
+                origen="sistema", titulo=f"Alerta activa {indice}")
+            for indice in range(51)
+        ])
+        db.commit()
+
+    respuesta = app_cliente.get(f"{API}/admin/stats", headers=admin["headers"])
+    assert respuesta.status_code == 200, respuesta.text
+    salud = respuesta.json()["salud_clientes"]
+    contratos = salud["contratos_con_pendientes"]
+    assert salud["contratos_con_pendientes_total"] == 26
+    assert len(contratos) == 25
+    assert all(item["documentos_pendientes"] == 3 for item in contratos)
+    assert all(item["contrato"] != "Contrato solo opcionales" for item in contratos)
+    assert salud["bandeja_alertas_total"] == 51
+    assert len(salud["bandeja_alertas"]) == 50
 
 
 def test_stats_dau_wau_usan_calendario_local_y_excluyen_admin_y_sistema(

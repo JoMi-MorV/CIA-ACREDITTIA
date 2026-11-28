@@ -1,5 +1,34 @@
 # Validación funcional — actualizado al 28 de noviembre de 2026
 
+## RF-SAL-01 — cierre funcional resumido — 28 de noviembre de 2026
+
+Se conservan los criterios iniciales revisables de DEC-04: acreditación bajo
+70% con documentos obligatorios evaluables; tres o más documentos requeridos
+faltantes/vencidos por contrato; y riesgo de inactividad cuando una empresa
+aprobada con al menos una cuenta elegible no registra actividad humana durante
+30 días.
+El corte menor a 50% de usuarios activos se mantiene como señal descriptiva,
+no como criterio formal de riesgo.
+Las empresas aprobadas sin usuarios o sin documentos obligatorios evaluables
+se identifican por separado y no como sanas ni como riesgo cero.
+
+El resumen de contratos muestra los 25 casos más prioritarios y entrega el
+total global exacto; la bandeja presenta las 50 alertas activas más recientes
+y su total global exacto. Por decisión aprobada para simplificar el cierre, no
+hay paginación ni navegación al resto en este alcance; la interfaz identifica
+explícitamente que las filas son una muestra.
+
+Desde `BASE/app/backend`, se ejecutaron en PostgreSQL temporal los cuatro
+selectores RF-SAL-01 de `tests/test_ops.py`: empresa sin usuarios, actividad
+solo de cuentas elegibles y límite descriptivo de 50% (incluido el caso sin
+actividad humana), acreditación bajo/en 70% con datos no evaluables, y totales
+con más de 25 contratos/50 alertas. Resultado: **4
+aprobadas, 0 fallidas**; se mantuvo un warning no bloqueante de Starlette/httpx.
+`npm run build` en `BASE/app/frontend` pasó y verificó tipos. No se ejecutó la
+suite backend completa, no se desplegó al servicio ngrok ni se realizó una
+migración. El cierre es funcional para el alcance aprobado, no una validación
+de producción ni de RF-SAL-02/03.
+
 ## RF-MET-01 — cierre funcional — 28 de noviembre de 2026
 
 La migración v26 conserva eventos con estado, plan y términos comerciales
@@ -1217,9 +1246,11 @@ habilitados. Se excluyen eventos automáticos del cómputo de inactividad. Sin
 usuarios, sin documentos evaluables o con datos insuficientes son estados
 explícitos, no indicadores de salud ni riesgos con valor cero.
 
-Estos umbrales no se han validado contra todos los casos límite ni implementado
-de forma integral. La inactividad por eventos no equivale a duración real de
-uso; esta se mide por separado mediante RF-MET-02 y su telemetría de sesión.
+Los umbrales iniciales se implementaron y se validaron en RF-SAL-01 con casos
+focalizados de límite y universo. El alcance aprobado resume las listas con
+top 25 contratos y top 50 alertas, mostrando sus totales exactos y sin
+paginación. La inactividad por eventos no equivale a duración real de uso; esta
+se mide por separado mediante RF-MET-02 y su telemetría de sesión.
 
 ## DEC-05 — medición de tiempo activo — 7 de octubre de 2026
 

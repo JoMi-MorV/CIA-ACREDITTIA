@@ -981,14 +981,17 @@ export type AdminStats = {
   salud_clientes: {
     empresas_baja_acreditacion: { company_id: string; empresa: string;
       documentos: number; documentos_ok: number; acreditacion_pct: number }[];
+    empresas_sin_documentos_evaluables: { company_id: string; empresa: string }[];
     contratos_con_pendientes: { contrato_id: string; contrato: string;
       company_id: string; empresa: string; documentos_pendientes: number }[];
+    contratos_con_pendientes_total: number;
     vencidos_por_empresa: { company_id: string; empresa: string;
       documentos_vencidos: number }[];
     clientes_morosos: { company_id: string; empresa: string; plan: string }[];
     bandeja_alertas: { id: string; empresa: string; company_id: string;
       severidad: string; estado: string; origen: string; titulo: string;
       descripcion: string | null; created_at: string }[];
+    bandeja_alertas_total: number;
   };
 };
 

@@ -1,7 +1,7 @@
 # Resumen de requisitos ADMIN
 
 **Corte ADMIN:** 28 de noviembre de 2026  
-**Base documental:** SRS versión 1.21, GAP, `VALIDACION_ACTUAL.md` y el [cronograma de cierre de 2 semanas](CRONOGRAMA_CIERRE_PRODUCCION.md).
+**Base documental:** SRS versión 1.23, GAP, `VALIDACION_ACTUAL.md` y el [cronograma de cierre de 2 semanas](CRONOGRAMA_CIERRE_PRODUCCION.md).
 **Propósito:** resumir el estado técnico de las ocho prioridades ADMIN, distinguir lo implementado de lo validado y describir el alcance y las brechas restantes.
 
 Este documento es una guía de revisión, no una aceptación contractual ni una certificación de producción. Los estados reflejan los requisitos y la evidencia descritos en el [SRS](SRS.md) y en [VALIDACION_ACTUAL.md](VALIDACION_ACTUAL.md). `IV` significa implementado y validado dentro del alcance probado; `ISV`, implementado sin validación completa; `PAR`, parcial; `COR`, requiere corrección; y `PEN`, pendiente. Los porcentajes estimados del SRS no equivalen a porcentaje de cumplimiento validado.
@@ -114,14 +114,14 @@ producción.
 | 2 | Gestión global de empresas | **90%** | **IV en alcance verificado; rechazo/casos límite pendientes** — RF-EMP-01/02 | Tabla «Empresas (cuentas)» con industria y estado de cuenta; detalle de perfiles y responsables por contrato. Flujo normal de registro/aprobación verificado; falta validar rechazo y transiciones repetidas. |
 | 3 | Buscador global | **100%** | **RF-BUS-01 IV (100%); RF-BUS-02 IV/P0 (100%)** | Autorización por categoría, detalle directo y exportación ZIP con concesiones y alcance validados por pruebas focalizadas. El listado administrativo independiente de usuarios queda en RF-USU. |
 | 4 | Métricas SaaS | **95,0%** | **Mixto** — RF-MET-01 **IV/100%**, RF-MET-02 **100%**, RF-MET-03 **PAR/85%** | RF-MET-01 validado con pruebas focalizadas de definiciones, UF/periodos, snapshots, series, revisiones IA, agrupamiento visual y NRR. Quedan pendientes propios de RF-MET-03; la suite backend completa quedó diferida por decisión del usuario. |
-| 5 | Alertas y salud de clientes | **83,3%** | **Mixto:** RF-SAL-01 **PAR**; RF-SAL-02 **ISV**; RF-SAL-03 **ISV** | Promedio de RF-SAL-01 (75%), RF-SAL-02 (80%) y RF-SAL-03 (95%). El usuario confirma reintentos y alertas manualmente; escenarios y umbrales no detallados, porcentajes sin recalcular. Siguen brechas de riesgos de clientes y totales/paginación. |
+| 5 | Alertas y salud de clientes | **91,7%** | **Mixto:** RF-SAL-01 **IV/100% en alcance resumido**; RF-SAL-02 **ISV**; RF-SAL-03 **ISV** | RF-SAL-01 valida DEC-04, universos, casos sin datos y totales reales con muestra top-25/top-50. Paginación queda fuera del alcance aprobado; persisten brechas operacionales y de trazabilidad de RF-SAL-02/03. |
 | 6 | Usuarios, roles y permisos | **77,5%** | **PAR** — RF-USU-01/02 | El listado ADMIN pagina usuarios y muestra el plan de la empresa como dato informativo; los cambios de alcance invalidan sesiones. El portal permite convertir `company` en `contract_admin` si queda otro `company` activo e invita cuentas nuevas con rol y contrato mediante activación por correo. Sigue pendiente la transferencia de cuentas existentes entre empresas, el historial completo de acceso y la validación integral. |
 | 7 | Auditoría y trazabilidad | **100,0%** | **RF-AUD-01/02/03 al 100% funcional en sus alcances acordados** | RF-AUD-02 cuenta con revisión de eventos, retención, acceso ADMIN auditado, revocación administrativa por acción y protección append-only; 16 pruebas focalizadas pasaron, con un warning no bloqueante. Producción y revisión de históricos permanecen bajo RNF-PRV-01/DEC-08. |
 | 8 | Seguridad y aislamiento | **98,8%** | **RF-SEG-01 IV (100%)**; RF-SEG-02 PAR (95%); RF-SEG-03 IV (100%, demo pública temporal); RNF-SEG-01 IV (100%) | El túnel público funciona y la evidencia registrada cubre `/login` y el rechazo anónimo de API; RF-SEG-02 conserva el inventario de otras lecturas sensibles. |
 
 ### Estimación global del corte
 
-**Avance funcional ADMIN estimado: 92,0% (92% redondeado)**. Incluye la
+**Avance funcional ADMIN estimado: 94,1% (94% redondeado)**. Incluye la
 actualización de RF-BUS-01 y RF-BUS-02 al 100%, RF-SEG-03 al 100% en el alcance
 de desarrollo con ngrok y los
 avances documentados de salud, auditoría, privacidad, respaldos e integraciones. No hay
@@ -129,8 +129,8 @@ ponderaciones acordadas por criticidad o esfuerzo. No es porcentaje de pruebas
 aprobadas, aceptación contractual ni preparación para producción.
 
 La cobertura estimada actual de los 37 requisitos (29 funcionales y 8 no funcionales)
-es **90,4% (90% redondeado)** (`3343 / 37`) tras cerrar RF-SEG-01, RF-CLI-09,
-RNF-REP-01, RF-AUD-01/02 y RF-MET-01 en sus alcances acordados.
+es **91,0% (91% redondeado)** (`3368 / 37`) tras cerrar RF-SEG-01, RF-CLI-09,
+RNF-REP-01, RF-AUD-01/02, RF-MET-01 y RF-SAL-01 en sus alcances acordados.
 La suma anterior publicada
 (`2888`) no coincidía con los valores de las 37 fichas; la suma previa vigente
 era 2958 (79,9%) antes del botón de autoconcesión. Este es el porcentaje de avance de código más
@@ -229,7 +229,7 @@ presentarse como estimación vigente.
 - Se cuentan sesiones vigentes usando refresh tokens.
 - RF-MET-02 ya mide minutos activos por usuario único mediante heartbeat de sesión autenticada, pestaña visible e interacción reciente; pausa tras cinco minutos inactivo. La duración promedio estimada por sesión ya no se muestra en la interfaz.
 - Hay documentos procesados y series mensuales; la API identifica la unidad como revisiones IA y no afirma contar documentos únicos.
-- Salud de clientes presenta uso/adopción, usuarios por plan e industria y la clasificación de clientes sin usuarios, sin actividad o con baja actividad; sus riesgos se pueden desplegar por categoría.
+- Salud de clientes presenta uso/adopción, usuarios por plan e industria, la condición formal sin actividad (DEC-04) y la señal descriptiva de baja actividad; las categorías se pueden desplegar por separado.
 - MRR/ARR se valida con 12,5 UF mensuales y CLP anuales; el resumen expone valor, unidad, fuente y fecha de vigencia de la configuración UF.
 
 **Cierre funcional RF-MET-01 — 28-11-2026:** se validaron definiciones y
@@ -273,33 +273,33 @@ Métricas SaaS promedia 95,0%.
 2. Diferenciar “cuentas habilitadas”, “usuarios con actividad”, DAU/WAU y “sesiones vigentes”; no usarlos como equivalentes.
 3. Usar el tiempo activo medido como única métrica de duración visible; no presentar la duración estimada por sesión como sustituto.
 4. RF-MET-01 define documentos procesados como revisiones IA, separa sus estados y no los presenta como documentos únicos.
-5. Validar que Salud presente clientes de baja actividad con umbral, ventana temporal y casos sin usuarios/sin actividad.
+5. Mantener visibles el umbral descriptivo <50%, la ventana temporal y los casos separados sin usuarios/sin actividad; DEC-04 define riesgo formal por cero actividad humana en 30 días.
 6. RF-MET-01 expone fuente/vigencia UF y valida MRR/ARR conocido en UF mensual y CLP anual. Mantener el acceso ADMIN y las demás conversiones cubiertas por RF-MET-03.
 
 **Para considerar RF-MET-01 validado:** diccionario acordado, cifras contrastadas con fixtures, ausencia de snapshot diferenciada de cero y etiquetas/unidades/ventanas visibles y coherentes. El requisito queda IV/100% en ese alcance; no implica suite completa ni preparación productiva.
 
 ## 5. Alertas y salud de clientes
 
-**Estado:** RF-SAL-01 **PAR**; RF-SAL-02 **ISV**; RF-SAL-03 **ISV**.
+**Estado:** RF-SAL-01 **IV/100% en alcance resumido**; RF-SAL-02 **ISV/80%**; RF-SAL-03 **ISV/95%**.
 
 **Lo que hace hoy**
 
-- Calcula empresas con acreditación bajo el umbral existente, contratos con al menos tres documentos faltantes/vencidos, vencidos por empresa, morosidad y alertas activas.
-- Hay límites en las listas de contratos (25) y alertas (50); la cantidad visible no siempre representa el total global.
-- Salud de clientes presenta uso/adopción, distribución de usuarios por plan e industria y clientes con baja actividad; los detalles de riesgos se despliegan por categoría. No equivale al cierre de la prioridad: faltan validar clasificación, umbrales y tratamiento de listas limitadas.
+- Calcula empresas con acreditación bajo 70%, contratos con al menos tres documentos requeridos faltantes/vencidos, clientes con baja actividad, vencidos por empresa, morosidad y alertas activas.
+- Distingue empresas sin cuentas elegibles y sin documentos evaluables. La ausencia de actividad humana durante 30 días es el criterio formal DEC-04; menos de 50% de cuentas elegibles con actividad se muestra como señal descriptiva, no como riesgo formal por sí sola.
+- Los contratos muestran los 25 casos más prioritarios y las alertas las 50 más recientes, con total global exacto. La paginación completa no forma parte del alcance resumido aprobado.
+- Salud de clientes presenta uso/adopción, distribución de usuarios por plan e industria y detalles de riesgos por categoría. RF-SAL-01 se validó con cuatro pruebas focalizadas y build frontend.
 - En Compose local se verificaron sondas de API, PostgreSQL, Redis/workers y Storage local, además de heartbeat operativo. Azure Blob no se probó para evitar operaciones facturables; IA simulada no acredita salud SaaS externa.
 - Procesos e incidentes tienen catálogo y acciones; se verificó ejecución distribuida con Celery/Beat. El usuario reporta reintentos, alertas y recuperación verificados manualmente, pero no se detallaron los escenarios/umbrales; la trazabilidad correlacionable del incidente sigue pendiente.
 
 **Sugerencias y criterios a considerar**
 
-1. Acordar umbrales y ventanas para baja acreditación, “muchos pendientes”, inactividad y expiración de heartbeat.
-2. Verificar en las vistas de salud que se distingan empresa sin usuarios, empresa con usuarios sin eventos, empresa sin documentos y empresa saludable, manteniendo coherencia con la clasificación de actividad presentada allí.
-3. Mostrar total real, límite y mecanismo para recuperar el resto; no llamar “total” a la longitud de una muestra.
-4. Probar casos justo por debajo, en y por encima de cada umbral y con más registros que el límite.
-5. Simular fallos de API, worker y dependencias, comprobar alertamiento y recuperación y evitar que cola vacía se interprete como worker disponible.
-6. Completar pruebas distribuidas de reintento y cierre de incidente con actor, resultado, timestamps y correlación consultables; asociar empresas solo con evidencia verificable.
+1. Los umbrales formales de RF-SAL-01 están acordados y sus límites se probaron; cualquier cambio requiere actualizar DEC-04. El indicador <50% es descriptivo.
+2. Mantener las categorías explícitas de empresa sin usuarios, sin actividad y sin documentos evaluables.
+3. Mantener visible que las listas son top-25/top-50 y el total indicado no es el número de filas mostradas.
+4. Completar evidencia operacional de fallos/reintentos y recuperación en RF-SAL-02/03; evitar que una cola vacía se interprete como worker disponible.
+5. Completar trazabilidad de incidentes con actor, resultado, tiempos y correlación consultables; asociar empresas solo con evidencia verificable.
 
-**Para considerar el punto validado:** umbrales acordados, casos límite probados, totales completos/paginación definidos, sondas verificadas ante fallos reales y recuperación y trazabilidad de incidentes comprobadas.
+**Cierre RF-SAL-01:** IV/100% en el alcance resumido aprobado, con cuatro pruebas focalizadas y build frontend. No cierra RF-SAL-02/03 ni implica preparación productiva.
 
 ## 6. Usuarios, roles y permisos
 

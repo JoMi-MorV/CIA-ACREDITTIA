@@ -2,12 +2,19 @@
 
 ## Estado actual verificado
 
-Actualizado al 28-11-2026; avances reconciliados con el SRS v1.21.
+Actualizado al 28-11-2026; avances reconciliados con el SRS v1.23.
 
-- Avance estimado vigente: **90,4%** para las 37 fichas SRS (`3.343 / 37`).
+- Avance estimado vigente: **91,0%** para las 37 fichas SRS (`3.368 / 37`).
   El promedio de las ocho áreas ADMIN, recalculado desde sus fichas asociadas,
-  es **93,0%**; P0/P1/P2: 95,0%, 88,8% y 89,2%. Son estimaciones de cobertura,
+  es **94,1%**; P0/P1/P2: 95,0%, 89,9% y 89,2%. Son estimaciones de cobertura,
   no aceptación integral ni preparación productiva.
+- RF-SAL-01 queda **IV/100% en el alcance resumido acordado**: umbrales DEC-04,
+  universo de actividad, empresas sin datos evaluables y totales reales para
+  las vistas top-25/top-50 se validaron con cuatro pruebas focalizadas y build.
+  DEC-04 considera riesgo formal la ausencia de actividad humana en 30 días;
+  el umbral <50% es una señal descriptiva adicional.
+  La paginación completa y los requisitos operacionales RF-SAL-02/03 permanecen
+  fuera de este cierre.
 - RF-SEG-03 queda **IV/100% dentro del alcance temporal acordado**: el usuario
   confirmó el túnel ngrok operativo; la evidencia manual registrada verificó
   `/login` y el rechazo anónimo de una ruta protegida de API. Usar únicamente
@@ -840,16 +847,17 @@ abren ahora el Dashboard global.
 
 ## Cambios a la fecha — 28-11-2026
 
-El documento funcional vigente es el [SRS v1.21](documentacion/SRS.md). Esta
+El documento funcional vigente es el [SRS v1.23](documentacion/SRS.md). Esta
 sección resume los cambios relevantes y el estado conocido a la fecha; no
 sustituye los criterios, pendientes ni evidencias detallados en el SRS y la
 [validación actual](documentacion/VALIDACION_ACTUAL.md).
 
-**Resumen del corte:** la suma de las 37 fichas es **90,4% (3.343/37)** y el
-promedio simple de las ocho áreas ADMIN es **93,0%**; P0/P1/P2: 95,0%, 88,8%
+**Resumen del corte:** la suma de las 37 fichas es **91,0% (3.368/37)** y el
+promedio simple de las ocho áreas ADMIN es **94,1%**; P0/P1/P2: 95,0%, 89,9%
 y 89,2%. Las cifras incorporan RF-MET-01 al 100% en el alcance funcional
-acordado, con pruebas focalizadas; la suite backend completa quedó diferida
-por decisión del usuario. También incorporan RF-SEG-03 al 100% en el alcance
+acordado y RF-SAL-01 al 100% en el alcance resumido acordado, ambos con pruebas
+focalizadas; la suite backend completa quedó diferida por decisión del usuario.
+También incorporan RF-SEG-03 al 100% en el alcance
 temporal de la demo pública con datos sintéticos. No ponderan
 las áreas por tamaño. RF-CLI-09
 queda IV/100% en el alcance reducido aceptado; RF-AUD-03 queda IV/100% en
@@ -996,9 +1004,13 @@ pasó 14/14 y la suite completa posterior, ejecutada el 19-11, pasó 526/526.
   pendientes según el SRS.
 - DEC-04 acuerda umbrales iniciales revisables para alertas: acreditación bajo
   70%, al menos 3 documentos requeridos faltantes/vencidos en un contrato y
-  30 días sin actividad humana registrada para empresas aprobadas con usuarios
-  habilitados. Los casos sin usuarios o sin datos evaluables se distinguen;
-  implementar y probar estos criterios sigue pendiente.
+  riesgo por ausencia de actividad humana durante 30 días en empresas aprobadas
+  con al menos una cuenta elegible. La señal de menos de 50% de cuentas
+  elegibles con actividad se
+  mantiene como indicador descriptivo, no como criterio formal de riesgo.
+  RF-SAL-01 distingue empresas sin usuarios o sin documentos evaluables; los
+  resúmenes muestran totales reales y top 25 contratos/top 50 alertas, sin
+  paginación en el alcance aprobado.
 - DEC-11 precisa que las exportaciones ADMIN pueden incluir datos estructurados
   de una empresa, contrato, persona o equipo, junto con archivos documentales
   asociados. Se acordó ZIP con CSV y documentos por carpetas, relaciones

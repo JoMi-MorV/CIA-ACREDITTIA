@@ -50,10 +50,10 @@ export default function DashboardGlobalPage() {
       </Card>
       <Card>
         <CardHead titulo="Alertas de cartera" sub="Riesgos que requieren seguimiento"
-          info="Cada valor cuenta las empresas o contratos que aparecen en la categoría de riesgo correspondiente. Son listas operativas para priorizar revisión, no una puntuación única ni el total de incidentes técnicos." />
+          info="Cada valor muestra el total de empresas o contratos en la categoría de riesgo. En Salud se revisan listas priorizadas; no es una puntuación única ni el total de incidentes técnicos." />
         <div className="grid grid-cols-2 gap-3">
           <EstadoMini label="Baja acreditación" value={riesgos.empresas_baja_acreditacion.length} tono="crit" />
-          <EstadoMini label="Contratos críticos" value={riesgos.contratos_con_pendientes.length} tono="warn" />
+          <EstadoMini label="Contratos críticos" value={riesgos.contratos_con_pendientes_total} tono="warn" />
           <EstadoMini label="Empresas con vencidos" value={riesgos.vencidos_por_empresa.length} tono="crit" />
           <EstadoMini label="Clientes morosos" value={riesgos.clientes_morosos.length} tono="crit" />
         </div>

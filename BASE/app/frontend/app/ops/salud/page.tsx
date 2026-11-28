@@ -281,9 +281,9 @@ export default function SaludClientesPage() {
       </Card>
       <DetalleSalud titulo="Clientes con baja actividad"
         cantidad={stats.data.actividad_global.clientes_baja_actividad.length}
-        criterio="Empresas aprobadas con menos de 50% de usuarios activos en los últimos 30 días."
-        explicacion="La actividad es usuarios con al menos un evento en los últimos 30 días dividido por usuarios habilitados de la empresa. Se listan las empresas con menos de 50%; las que no tienen usuarios aparecen como «Sin usuarios», no como actividad cero.">
-        <Tabla headers={["Empresa", "Clasificación", "Usuarios", "Activos", "Actividad"]} empty="No hay clientes bajo el umbral.">
+        criterio="Señal descriptiva: menos de 50% de usuarios habilitados activos en los últimos 30 días."
+        explicacion="El indicador compara las cuentas aprobadas, activas y no ADMIN con actividad atribuida frente al total elegible. El corte bajo 50% es descriptivo y no activa por sí solo riesgo formal. DEC-04 considera inactiva a una empresa aprobada con cuentas elegibles cuando ninguna registra actividad humana en 30 días; aparece como «Usuarios sin actividad». Las empresas sin cuentas elegibles se separan.">
+        <Tabla headers={["Empresa", "Clasificación", "Usuarios", "Activos", "Actividad"]} empty="No hay clientes bajo la señal descriptiva.">
           {stats.data.actividad_global.clientes_baja_actividad.map((cliente) => (
             <tr key={cliente.company_id}>
               <td className="font-semibold">{cliente.nombre}</td>
@@ -311,13 +311,22 @@ export default function SaludClientesPage() {
         </Tabla>
       </DetalleSalud>
       <DetalleSalud titulo="Contratos con muchos pendientes"
-        cantidad={health.contratos_con_pendientes.length}
-        criterio="Tres o más documentos requeridos pendientes o vencidos."
+        cantidad={health.contratos_con_pendientes_total}
+        criterio={`Top 25 priorizados; total: ${fmt(health.contratos_con_pendientes_total)}.`}
         explicacion="El conteo considera documentos requeridos pendientes o vencidos y permite priorizar la regularización del contrato.">
         <Tabla headers={["Contrato", "Empresa", "Documentos"]} empty="Sin contratos sobre el umbral.">
           {health.contratos_con_pendientes.map((item) => <tr key={item.contrato_id}><td className="font-semibold">{item.contrato}</td><td>{item.empresa}</td><td><Pill tono="warn">{fmt(item.documentos_pendientes)}</Pill></td></tr>)}
         </Tabla>
       </DetalleSalud>
+      <Card>
+        <CardHead titulo="Empresas sin documentos evaluables"
+          sub={`${fmt(health.empresas_sin_documentos_evaluables.length)} empresas aprobadas`}
+          info="No se clasifican como sanas ni como riesgo documental porque no tienen documentos obligatorios evaluables." />
+        <Tabla headers={["Empresa", "Clasificación"]} empty="Todas las empresas aprobadas tienen documentos evaluables.">
+          {health.empresas_sin_documentos_evaluables.map((item) =>
+            <tr key={item.company_id}><td className="font-semibold">{item.empresa}</td><td>Sin datos evaluables</td></tr>)}
+        </Tabla>
+      </Card>
       <DetalleSalud titulo="Documentos vencidos por empresa"
         cantidad={health.vencidos_por_empresa.length}
         criterio="Empresas con uno o más documentos vencidos."
@@ -336,8 +345,8 @@ export default function SaludClientesPage() {
       </DetalleSalud>
       </div>
       <DetalleSalud titulo="Bandeja de alertas de clientes"
-        cantidad={health.bandeja_alertas.length}
-        criterio="Alertas activas asociadas a empresas."
+        cantidad={health.bandeja_alertas_total}
+        criterio={`Top 50 más recientes; total: ${fmt(health.bandeja_alertas_total)}.`}
         explicacion="La fecha, origen y severidad ayudan a entender y priorizar cada alerta. La severidad orienta la revisión, pero no es una puntuación total de salud.">
         <Tabla headers={["Fecha", "Empresa", "Origen", "Severidad", "Alerta"]} empty="No hay alertas activas.">
           {health.bandeja_alertas.map((item) => <tr key={item.id}><td>{new Date(item.created_at).toLocaleString("es-CL")}</td><td className="font-semibold">{item.empresa}</td><td>{item.origen}</td><td><Pill tono={item.severidad === "alta" || item.severidad === "critica" ? "crit" : "warn"}>{item.severidad}</Pill></td><td>{item.titulo}</td></tr>)}
@@ -351,7 +360,7 @@ function etiquetaBajaActividad(
   clasificacion: "sin_usuarios" | "usuarios_sin_actividad" | "baja_actividad",
 ) {
   if (clasificacion === "sin_usuarios") return "Sin usuarios";
-  if (clasificacion === "usuarios_sin_actividad") return "Usuarios sin actividad";
+  if (clasificacion === "usuarios_sin_actividad") return "Usuarios sin actividad (DEC-04)";
   return "Baja actividad";
 }
 

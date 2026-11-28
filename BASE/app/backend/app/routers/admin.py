@@ -1804,7 +1804,8 @@ def stats(db: Session = Depends(get_db)):
         func.count(Documento.id).filter(
             Documento.estado_calc == "venc").label("vencidos_empresa"),
         func.count(Documento.id).filter(
-            Documento.estado_calc.in_(("falta", "venc"))
+            and_(filtro_requerido,
+                 Documento.estado_calc.in_(("falta", "venc")))
         ).label("pendientes_contrato"),
     ).select_from(Documento)
         .join(Company, Company.id == Documento.company_id)
@@ -1871,7 +1872,9 @@ def stats(db: Session = Depends(get_db)):
     baja_acreditacion.sort(key=lambda f: (
         f["acreditacion_pct"], f["empresa"]))
     contratos_con_pendientes.sort(
-        key=lambda f: f["documentos_pendientes"], reverse=True)
+        key=lambda f: (-f["documentos_pendientes"], f["empresa"],
+                       f["contrato"]))
+    contratos_con_pendientes_total = len(contratos_con_pendientes)
     contratos_con_pendientes = contratos_con_pendientes[:25]
     vencidos_por_empresa = sorted(
         vencidos_por_empresa_total.values(),
@@ -2047,8 +2050,12 @@ def stats(db: Session = Depends(get_db)):
                               User.role != "admin",
                               User.status == "approved",
                               User.activo.is_(True)))
-        .outerjoin(Actividad, and_(Actividad.company_id == Company.id,
-                                   Actividad.created_at >= inicio_actividad))
+        .outerjoin(Actividad, and_(
+            Actividad.company_id == Company.id,
+            Actividad.user_id == User.id,
+            Actividad.created_at >= inicio_actividad,
+            Actividad.created_at < ahora,
+        ))
         .where(Company.status == "approved")
         .group_by(Company.id, Company.nombre)).all()
     clientes_baja_actividad = [{
@@ -2063,6 +2070,15 @@ def stats(db: Session = Depends(get_db)):
     } for f in actividad_empresas
         if not int(f.usuarios) or int(f.activos) * 2 < int(f.usuarios)]
     clientes_baja_actividad.sort(key=lambda f: (f["actividad_pct"], f["nombre"]))
+
+    empresas_aprobadas = db.execute(select(
+        Company.id, Company.nombre
+    ).where(Company.status == "approved")).all()
+    empresas_sin_documentos_evaluables = [{
+        "company_id": str(f.id), "empresa": f.nombre,
+    } for f in empresas_aprobadas
+        if not documentos_por_empresa.get(f.id, {}).get("documentos", 0)]
+    empresas_sin_documentos_evaluables.sort(key=lambda f: f["empresa"])
 
     # No existe una columna de duración de sesión. Se informa el dato real de
     # sesiones vigentes y una estimación de uso basada en eventos por usuario.
@@ -2131,6 +2147,11 @@ def stats(db: Session = Depends(get_db)):
     clientes_morosos = [{"company_id": str(f.id), "empresa": f.nombre,
                          "plan": f.plan} for f in morosos_filas]
 
+    bandeja_alertas_total = db.scalar(
+        select(func.count(Alerta.id))
+        .join(Company, Company.id == Alerta.company_id)
+        .where(Alerta.resuelta_at.is_(None))
+    ) or 0
     alertas_filas = db.execute(
         select(Alerta, Company.nombre.label("empresa"))
         .join(Company, Company.id == Alerta.company_id)
@@ -2201,9 +2222,16 @@ def stats(db: Session = Depends(get_db)):
                 "visible": False,
             },
             "baja_actividad": {
-                "formula": "Menos de 50% de cuentas activas en 30 días",
+                "formula": (
+                    "Señal descriptiva: menos de 50% de cuentas elegibles "
+                    "con actividad atribuida en 30 días; no es por sí sola "
+                    "el criterio formal DEC-04"
+                ),
                 "ventana": "últimos 30 días",
-                "fuente": "usuarios habilitados y actividad.user_id",
+                "fuente": (
+                    "cuentas aprobadas, activas y no ADMIN; "
+                    "actividad.user_id"
+                ),
                 "unidad": "empresas",
                 "clasificaciones": [
                     "sin_usuarios",
@@ -2271,10 +2299,14 @@ def stats(db: Session = Depends(get_db)):
         },
         "salud_clientes": {
             "empresas_baja_acreditacion": baja_acreditacion,
+            "empresas_sin_documentos_evaluables": (
+                empresas_sin_documentos_evaluables),
             "contratos_con_pendientes": contratos_con_pendientes,
+            "contratos_con_pendientes_total": contratos_con_pendientes_total,
             "vencidos_por_empresa": vencidos_por_empresa,
             "clientes_morosos": clientes_morosos,
             "bandeja_alertas": bandeja_alertas,
+            "bandeja_alertas_total": int(bandeja_alertas_total),
         },
     }
 
