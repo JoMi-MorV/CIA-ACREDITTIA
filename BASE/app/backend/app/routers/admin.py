@@ -2621,11 +2621,17 @@ def _sembrar_operacion_empresa(
         Documento.company_id == company.id).order_by(Documento.created_at,
                                                      Documento.id)))
     ok = 0
+    alerta_demo_asignada = False
     for i, d in enumerate(docs):
         if i % DEMO_UNO_DE_CADA != 0:
             d.estado = "ok"
             d.vence = vencimiento_por_plantilla(db, d,
                                                 desde=hoy - timedelta(days=60))
+            # Cada empresa demo debe incluir un caso próximo a vencer.
+            if (not alerta_demo_asignada and d.obligatorio and not d.es_emsipor
+                    and d.vence is not None):
+                d.vence = hoy + timedelta(days=7)
+                alerta_demo_asignada = True
             ok += 1
         # `estado_calc` es derivado y NO lo recalcula la BD: sin esto los
         # documentos quedarían 'ok' con estado_calc='falta' y el dashboard

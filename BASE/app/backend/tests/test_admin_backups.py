@@ -146,7 +146,7 @@ def test_restauracion_actualiza_backup_de_esquema_22(motor_admin, monkeypatch):
             schedule, active = conn.execute(sa.text(
                 "SELECT cron_expr, activo FROM ops_jobs "
                 "WHERE clave='admin_backup'")).one()
-        assert version == 25
+        assert version == 26
         assert schedule == "0 2 * * *"
         assert active is False
     finally:

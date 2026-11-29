@@ -1214,7 +1214,11 @@ externos.
 **Registro histórico — 3 de noviembre de 2026:** se aplicó en ese momento la
 migración de esquema 12, que ajustaba el cron de `reportes_programados` a cada
 minuto. El migrador confirmó versión 12 en ese entorno. Esta referencia describe
-solo ese corte; el estado vigente requiere esquema 25.
+solo ese corte; el código vigente requiere esquema 26. La migración v26 y las
+20 pruebas que fallaron en la suite completa del 29-11 se validaron en una
+ejecución focalizada sobre PostgreSQL temporal (20/20); no se repitió la suite
+completa ni se modificó la BD Compose en esa ejecución. La BD Compose de
+desarrollo ya había reportado esquema 26 en una comprobación de solo lectura.
 En esa ejecución se reconstruyeron y levantaron API, worker, Celery Beat y web;
 PostgreSQL y Redis también quedaron activos durante la comprobación.
 

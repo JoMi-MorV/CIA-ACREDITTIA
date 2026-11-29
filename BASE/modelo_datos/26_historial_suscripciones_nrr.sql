@@ -34,6 +34,10 @@ ALTER TABLE suscripciones
 
 ALTER TABLE ops_ajustes_negocio
   ADD COLUMN IF NOT EXISTS historial_suscripciones_desde date;
+ALTER TABLE ops_ajustes_negocio
+  ALTER COLUMN historial_suscripciones_desde SET DEFAULT
+    ((date_trunc('month', now() AT TIME ZONE 'America/Santiago')
+      + interval '1 month')::date);
 UPDATE ops_ajustes_negocio
    SET historial_suscripciones_desde =
        (date_trunc('month', now() AT TIME ZONE 'America/Santiago')

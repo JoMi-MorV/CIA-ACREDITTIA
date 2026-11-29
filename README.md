@@ -74,6 +74,12 @@ Actualizado al 29-11-2026; avances reconciliados con el SRS v1.31.
   rutas, 100 solicitudes por ruta, concurrencia máxima 10, p95 entre 252,0 y
   729,5 ms y cero errores HTTP. No es SLA ni certificación de producción;
   resultados y límites en [Validación actual](documentacion/VALIDACION_ACTUAL.md).
+- El 29-11-2026 la suite completa detectó **20 fallos de 565 pruebas**. Tras
+  corregir migraciones, restauración de respaldos y datos demo, las 20 pruebas
+  afectadas pasaron en una ejecución focalizada (**20/20**, 2139,65 s); no se
+  volvió a ejecutar toda la suite. La ejecución focalizada tuvo un warning de
+  deprecación de Starlette/httpx y requirió liberar transacciones obsoletas que
+  bloqueaban `TRUNCATE` en el PostgreSQL temporal.
 - Las suites focalizadas de roles/configuración/tenants/esquema pasaron
   **76/76**; las de documentos/búsqueda/backups/privacidad, **88/88**. El 19-11
   se ejecutó la suite backend completa después de las correcciones: **526
@@ -147,6 +153,7 @@ Documentos vigentes:
 
 | Fecha | Ejecución | Resultado | Observaciones |
 |---|---|---|---|
+| 29-11-2026 | Suite completa (565 pruebas) y revalidación focalizada de las 20 fallidas | Suite completa: **545 aprobadas, 20 fallidas**; focalizada posterior: **20 aprobadas, 0 fallidas** | 35:39 para la focalizada; 1 warning Starlette/httpx. PostgreSQL temporal; se liberaron transacciones obsoletas que bloqueaban `TRUNCATE`. No se repitió la suite completa. |
 | 19-11-2026 | Suite completa: `cd BASE/app/backend; python -m pytest -q` | **526 aprobadas, 0 fallidas** | 1200.50 s; 1 warning no bloqueante Starlette/httpx. PostgreSQL temporal; el fixture sustituye `citext` y neutraliza `pg_trgm`; no es validación productiva. |
 | 16-11-2026 | Suite completa: `cd BASE/app/backend; python -m pytest -q` | **492 aprobadas, 0 fallidas** | Corte histórico; 1 warning no bloqueante Starlette/httpx. El fixture sustituye `citext` y neutraliza `pg_trgm`. |
 | 14-10-2026 | Suite completa: `cd BASE/app/backend; python -m pytest -q` | **399 aprobadas, 0 fallidas** | 1 warning de compatibilidad Starlette/httpx. Corte histórico, sustituido por la ejecución del 19-11. |
@@ -198,7 +205,7 @@ Bash
 cd BASE/app
 docker compose up --build
 
-### Actualización de esquema 25
+### Actualización de esquema 26
 
 Las migraciones `09_indices_consola.sql` y `10_version_sesion.sql` crean índices
 administrativos y añaden `users.auth_version`. `11_ciclo_vida_contratos.sql`
@@ -219,9 +226,10 @@ la restricción de la base. La migración 23 cambia a diaria (02:00
 `America/Santiago`) la programación de respaldo existente, sin activarla. La
 migración 24 incorpora solicitudes de cambio de plan y regularización; la 25
 permite eliminar empresas rechazadas conservando su auditoría append-only. La
-API exige el esquema 25 para este corte. Al restaurar un respaldo de esquema
-22, la API aplica las migraciones 23 a 25 a la base aislada antes de validar y
-reemplazar la base activa.
+migración 26 registra el historial comercial de suscripciones y la línea base
+para métricas NRR por cohorte. La API exige el esquema 26 para este corte. Al
+restaurar un respaldo de esquema 22, la API aplica las migraciones 23 a 26 a la
+base aislada antes de validar y reemplazar la base activa.
 Desde
 `BASE/app`, actualizar las imágenes y aplicar las migraciones pendientes antes
 de recrear los servicios:
@@ -233,7 +241,7 @@ docker compose up -d api worker beat
 ```
 
 Si se configuró `SCHEMA_VERSION_ESPERADA` externamente, debe coincidir con la
-versión que requiere la aplicación (25 para este corte). Las migraciones
+versión que requiere la aplicación (26 para este corte). Las migraciones
 conservan los datos; la validación automatizada se realiza en PostgreSQL
 temporal y no aplica cambios a la base habitual. La migración 19 se validó con
 las pruebas focalizadas descritas en `documentacion/VALIDACION_ACTUAL.md`; la
@@ -251,7 +259,7 @@ Conserva identidad, rol y alcance. Revocar o cambiar el estado activo desde ADMI
 invalida los JWT anteriores y los refresh tokens; el usuario debe iniciar sesión
 nuevamente. Reactivar no aprueba una solicitud pendiente/rechazada. Instalar esquema
 11 fue el requisito de la versión que introdujo esta función; para el código
-actual, seguir la sección de esquema 25 anterior. Las cuentas que ya estaban
+actual, seguir la sección de esquema 26 anterior. Las cuentas que ya estaban
 revocadas también invalidan sus sesiones antiguas al reactivarse.
 
 
@@ -901,7 +909,9 @@ con pruebas focalizadas, RF-CLI-04 al 100% con revisión IA simulada y RF-CLI-08
 alcance funcional reducido, RNF-OPE-01 al 100% para operación local observable
 y recuperación funcional, y RF-SAL-02 al 100% para monitoreo funcional local;
 RNF-UX-01 queda al 95% con responsive en dispositivos
-pendiente; la suite backend completa quedó diferida por decisión del usuario.
+pendiente. La suite backend completa se ejecutó el 29-11 (545/565 aprobadas);
+las 20 fallidas se corrigieron y pasaron focalizadas, pero falta repetir la
+suite completa tras esos cambios.
 También incorporan RF-SEG-03 al 100% en el alcance
 temporal de la demo pública con datos sintéticos. No ponderan
 las áreas por tamaño. RF-CLI-09
@@ -972,7 +982,7 @@ pasó 14/14 y la suite completa posterior, ejecutada el 19-11, pasó 526/526.
   aprobación envía bienvenida y el rechazo notifica el motivo; un fallo SMTP
   no revierte la decisión y se informa en el panel. ADMIN puede eliminar una
   solicitud rechazada sin datos operacionales, liberar RUT/correo y conservar
-  intacta la auditoría histórica. El esquema requerido es v25; la validación
+  intacta la auditoría histórica. El esquema requerido es v26; la validación
   focalizada pasó 7/7 pruebas y el build frontend.
 - El buscador global permite combinar términos parciales de distintos campos
   del mismo resultado y su empresa relacionada. Su explorador permite activar
@@ -1099,14 +1109,15 @@ pasó 14/14 y la suite completa posterior, ejecutada el 19-11, pasó 526/526.
   ADMIN; al aprobarlo, la empresa y el usuario inicial quedan aprobados y el
   usuario conserva el rol `company`. La verificación manual cubrió la
   aprobación; rechazo y transiciones repetidas requieren validación separada.
-- El esquema requerido por este corte de API es v25. La migración v9 incorporó
+- El esquema requerido por este corte de API es v26. La migración v9 incorporó
   invalidación de sesiones al cambiar el estado de acceso; la validación de
   seguridad de conexiones de producción no configura por sí sola los roles
   reales de la base de datos. Las migraciones 18 a 22 añaden confirmación de
   cambio de correo, progreso, telemetría, eliminación controlada de
   invitaciones y normalización de tokens de contraseña; las migraciones 23 a
   25 incorporan respaldos diarios, solicitudes de estado de cuenta y
-  eliminación auditable de empresas rechazadas.
+  eliminación auditable de empresas rechazadas. La v26 agrega historial de
+  suscripciones y soporte para NRR por cohorte.
 
 ### Validación y límites conocidos
 
