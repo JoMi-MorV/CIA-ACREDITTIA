@@ -1,10 +1,16 @@
 # Resumen de requisitos ADMIN
 
-**Corte ADMIN:** 28 de noviembre de 2026  
-**Base documental:** SRS versión 1.24, GAP, `VALIDACION_ACTUAL.md` y el [cronograma de cierre de 2 semanas](CRONOGRAMA_CIERRE_PRODUCCION.md).
+**Corte ADMIN:** 29 de noviembre de 2026  
+**Base documental:** SRS versión 1.31, GAP, `VALIDACION_ACTUAL.md` y el [cronograma de cierre de 2 semanas](CRONOGRAMA_CIERRE_PRODUCCION.md).
 **Propósito:** resumir el estado técnico de las ocho prioridades ADMIN, distinguir lo implementado de lo validado y describir el alcance y las brechas restantes.
 
 Este documento es una guía de revisión, no una aceptación contractual ni una certificación de producción. Los estados reflejan los requisitos y la evidencia descritos en el [SRS](SRS.md) y en [VALIDACION_ACTUAL.md](VALIDACION_ACTUAL.md). `IV` significa implementado y validado dentro del alcance probado; `ISV`, implementado sin validación completa; `PAR`, parcial; `COR`, requiere corrección; y `PEN`, pendiente. Los porcentajes estimados del SRS no equivalen a porcentaje de cumplimiento validado.
+
+La actualización del 29-11-2026 cierra RF-CLI-01 en IV/100% dentro del alcance
+funcional local/ngrok acordado, con las pruebas focalizadas y confirmación
+manual registradas en `VALIDACION_ACTUAL.md`; SMTP productivo y entregabilidad
+quedan como preparación de despliegue. La suma vigente de las 37 fichas es
+3.528/37 (95,4%) y quedan 13 requisitos bajo 100%.
 
 La actualización del 13-10-2026 registra mejoras de interfaz y auditoría
 descritas abajo y una revisión de código/documentación de las ocho prioridades.
@@ -35,6 +41,16 @@ alertas. RF-AUD-01 sube de 90% a 100%; Auditoría pasa de 86,7% a 90,0% y el
 promedio ADMIN de 89,3% a **89,7%**. La suma de las 37 fichas aumenta de 3.243 a
 3.253 puntos (**87,9%**). Los porcentajes de RF-SAL-02/03 no se recalculan
 hasta detallar los escenarios/umbrales de las verificaciones operativas.
+
+**Actualización 28-11-2026 — RF-SAL-02:** queda IV/100% para monitoreo
+operacional funcional local Compose. Seis pruebas focalizadas actuales de
+`test_ops.py` aprobaron; la ejecución manual local del 20-11 documentó caída y
+recuperación separada de API, worker, Redis y PostgreSQL. Los thresholds se
+registran como defaults locales, no como SLA. No cambia RF-SAL-03, cuya brecha
+de trazabilidad de incidentes permanece abierta. El avance de las 37 fichas
+pasa a **3.508/37 (94,8%)**, 14 bajo 100%; Alertas y salud queda en **98,3%**,
+ADMIN en **96,5%** y P0/P1/P2 en **95,0% / 95,4% / 92,5%**. No representa
+preparación productiva.
 
 **Actualización 25-11-2026 — RF-SEG-03:** el usuario acepta ngrok público para
 la demo temporal con datos sintéticos y confirmó que el túnel funciona. La
@@ -114,27 +130,24 @@ producción.
 | 2 | Gestión global de empresas | **90%** | **IV en alcance verificado; rechazo/casos límite pendientes** — RF-EMP-01/02 | Tabla «Empresas (cuentas)» con industria y estado de cuenta; detalle de perfiles y responsables por contrato. Flujo normal de registro/aprobación verificado; falta validar rechazo y transiciones repetidas. |
 | 3 | Buscador global | **100%** | **RF-BUS-01 IV (100%); RF-BUS-02 IV/P0 (100%)** | Autorización por categoría, detalle directo y exportación ZIP con concesiones y alcance validados por pruebas focalizadas. El listado administrativo independiente de usuarios queda en RF-USU. |
 | 4 | Métricas SaaS | **95,0%** | **Mixto** — RF-MET-01 **IV/100%**, RF-MET-02 **100%**, RF-MET-03 **PAR/85%** | RF-MET-01 validado con pruebas focalizadas de definiciones, UF/periodos, snapshots, series, revisiones IA, agrupamiento visual y NRR. Quedan pendientes propios de RF-MET-03; la suite backend completa quedó diferida por decisión del usuario. |
-| 5 | Alertas y salud de clientes | **91,7%** | **Mixto:** RF-SAL-01 **IV/100% en alcance resumido**; RF-SAL-02 **ISV**; RF-SAL-03 **ISV** | RF-SAL-01 valida DEC-04, universos, casos sin datos y totales reales con muestra top-25/top-50. Paginación queda fuera del alcance aprobado; persisten brechas operacionales y de trazabilidad de RF-SAL-02/03. |
+| 5 | Alertas y salud de clientes | **98,3%** | **Mixto:** RF-SAL-01 **IV/100% en alcance resumido**; RF-SAL-02 **IV/100% local**; RF-SAL-03 **ISV/95%** | RF-SAL-02 valida sondas, heartbeat y thresholds locales con seis pruebas focalizadas y evidencia de recuperación Compose. La trazabilidad correlacionada de incidentes sigue pendiente en RF-SAL-03; Azure Blob y SLA productivo no están acreditados. |
 | 6 | Usuarios, roles y permisos | **90,0%** | **Mixto:** RF-USU-01 **IV/100%**; RF-USU-02 **PAR/80%** | Invitación por el flujo de empresa; consola ADMIN paginada, revocación/reactivación y transferencia directa a empresa aprobada con motivo/auditoría. La matriz exhaustiva y el aislamiento de RF-USU-02 siguen pendientes. |
 | 7 | Auditoría y trazabilidad | **100,0%** | **RF-AUD-01/02/03 al 100% funcional en sus alcances acordados** | RF-AUD-02 cuenta con revisión de eventos, retención, acceso ADMIN auditado, revocación administrativa por acción y protección append-only; 16 pruebas focalizadas pasaron, con un warning no bloqueante. Producción y revisión de históricos permanecen bajo RNF-PRV-01/DEC-08. |
 | 8 | Seguridad y aislamiento | **98,8%** | **RF-SEG-01 IV (100%)**; RF-SEG-02 PAR (95%); RF-SEG-03 IV (100%, demo pública temporal); RNF-SEG-01 IV (100%) | El túnel público funciona y la evidencia registrada cubre `/login` y el rechazo anónimo de API; RF-SEG-02 conserva el inventario de otras lecturas sensibles. |
 
 ### Estimación global del corte
 
-**Avance funcional ADMIN estimado: 95,7% (96% redondeado)**. Incluye la
+**Avance funcional ADMIN estimado: 96,5% (97% redondeado)**. Incluye la
 actualización de RF-BUS-01 y RF-BUS-02 al 100%, RF-SEG-03 al 100% en el alcance
 de desarrollo con ngrok y los
 avances documentados de salud, auditoría, privacidad, respaldos e integraciones. No hay
 ponderaciones acordadas por criticidad o esfuerzo. No es porcentaje de pruebas
 aprobadas, aceptación contractual ni preparación para producción.
 
-La cobertura estimada actual de los 37 requisitos (29 funcionales y 8 no funcionales)
-es **91,7% (92% redondeado)** (`3393 / 37`) tras cerrar RF-SEG-01, RF-CLI-09,
-RNF-REP-01, RF-AUD-01/02, RF-MET-01 y RF-SAL-01 en sus alcances acordados.
-La suma anterior publicada
-(`2888`) no coincidía con los valores de las 37 fichas; la suma previa vigente
-era 2958 (79,9%) antes del botón de autoconcesión. Este es el porcentaje de avance de código más
-amplio que se puede reportar con el inventario actual del SRS; no incluye una
+La cobertura estimada actual de los 37 requisitos (29 funcionales y 8 no
+funcionales) es **95,4% (95% redondeado)** (`3528 / 37`) tras los cierres
+funcionales documentados al 29-11, incluido RF-CLI-01 en alcance local/ngrok.
+La cifra es la suma de las estimaciones vigentes de cada ficha; no incorpora
 ponderación aprobada por esfuerzo ni convierte criterios pendientes en
 completados. No se asigna un porcentaje de «listo para producción con datos
 sensibles»: siguen abiertos DEC-08, permisos por categoría/recurso, revisión de
@@ -280,7 +293,7 @@ Métricas SaaS promedia 95,0%.
 
 ## 5. Alertas y salud de clientes
 
-**Estado:** RF-SAL-01 **IV/100% en alcance resumido**; RF-SAL-02 **ISV/80%**; RF-SAL-03 **ISV/95%**.
+**Estado:** RF-SAL-01 **IV/100% en alcance resumido**; RF-SAL-02 **IV/100% en alcance funcional local**; RF-SAL-03 **ISV/95%**.
 
 **Lo que hace hoy**
 
@@ -288,18 +301,18 @@ Métricas SaaS promedia 95,0%.
 - Distingue empresas sin cuentas elegibles y sin documentos evaluables. La ausencia de actividad humana durante 30 días es el criterio formal DEC-04; menos de 50% de cuentas elegibles con actividad se muestra como señal descriptiva, no como riesgo formal por sí sola.
 - Los contratos muestran los 25 casos más prioritarios y las alertas las 50 más recientes, con total global exacto. La paginación completa no forma parte del alcance resumido aprobado.
 - Salud de clientes presenta uso/adopción, distribución de usuarios por plan e industria y detalles de riesgos por categoría. RF-SAL-01 se validó con cuatro pruebas focalizadas y build frontend.
-- En Compose local se verificaron sondas de API, PostgreSQL, Redis/workers y Storage local, además de heartbeat operativo. Azure Blob no se probó para evitar operaciones facturables; IA simulada no acredita salud SaaS externa.
-- Procesos e incidentes tienen catálogo y acciones; se verificó ejecución distribuida con Celery/Beat. El usuario reporta reintentos, alertas y recuperación verificados manualmente, pero no se detallaron los escenarios/umbrales; la trazabilidad correlacionable del incidente sigue pendiente.
+- En Compose local se verificaron sondas de API, PostgreSQL, Redis/workers y Storage local, además de heartbeat operativo. RF-SAL-02 cuenta con seis pruebas focalizadas actuales aprobadas y recuperación documentada de API, worker, Redis y PostgreSQL. Azure Blob no se probó para evitar operaciones facturables; IA simulada no acredita salud SaaS externa.
+- Procesos e incidentes tienen catálogo y acciones; se verificó ejecución distribuida con Celery/Beat. Los defaults operativos de RF-SAL-02 están documentados localmente y no representan SLA; RF-SAL-03 conserva pendiente la trazabilidad correlacionada del incidente.
 
 **Sugerencias y criterios a considerar**
 
 1. Los umbrales formales de RF-SAL-01 están acordados y sus límites se probaron; cualquier cambio requiere actualizar DEC-04. El indicador <50% es descriptivo.
 2. Mantener las categorías explícitas de empresa sin usuarios, sin actividad y sin documentos evaluables.
 3. Mantener visible que las listas son top-25/top-50 y el total indicado no es el número de filas mostradas.
-4. Completar evidencia operacional de fallos/reintentos y recuperación en RF-SAL-02/03; evitar que una cola vacía se interprete como worker disponible.
+4. Mantener el límite del cierre local de RF-SAL-02: no inferir disponibilidad de un worker por una cola vacía ni presentar defaults como SLA; no se acredita Azure Blob ni redelivery de tareas en curso.
 5. Completar trazabilidad de incidentes con actor, resultado, tiempos y correlación consultables; asociar empresas solo con evidencia verificable.
 
-**Cierre RF-SAL-01:** IV/100% en el alcance resumido aprobado, con cuatro pruebas focalizadas y build frontend. No cierra RF-SAL-02/03 ni implica preparación productiva.
+**Cierre RF-SAL-01:** IV/100% en el alcance resumido aprobado, con cuatro pruebas focalizadas y build frontend. Es independiente del cierre local IV/100% de RF-SAL-02 y no cierra RF-SAL-03 ni implica preparación productiva.
 
 ## 6. Usuarios, roles y permisos
 

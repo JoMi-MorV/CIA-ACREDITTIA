@@ -4,6 +4,31 @@
 **Preparado para:** revisión técnica, operativa y de gestión  
 **Alcance:** backend, frontend, SQL/migraciones, seguridad, privacidad, continuidad operativa, documentación y preparación para producción.
 
+### Actualización posterior — cierre funcional RF-SAL-02 — 28 de noviembre de 2026
+
+RF-SAL-02 queda **IV/100% para monitoreo funcional en Compose local** tras
+ejecutar seis pruebas focalizadas actuales de sondas (**6 aprobadas, 0
+fallidas**, un warning no bloqueante) y reconciliar la evidencia local de
+detención y recuperación de API, worker, Redis y PostgreSQL del 20-11. El
+avance vigente de las 37 fichas queda en **3.508/37 (94,8%)**, 14 requisitos
+bajo 100%; Alertas y salud alcanza **98,3%**, el promedio ADMIN **96,5%** y
+P0/P1/P2 **95,0% / 95,4% / 92,5%**. Los thresholds son defaults locales, no
+SLA; Azure Blob, disponibilidad productiva, pérdida total y redelivery de
+tareas en curso no quedan acreditados. Esta actualización complementa el corte
+original del 25-11; no reescribe sus observaciones históricas.
+
+### Cierre funcional RF-CLI-01 — 29 de noviembre de 2026
+
+RF-CLI-01 queda **IV/100% en el alcance funcional local/ngrok acordado por el
+usuario**: registro, login, recuperación, perfil y cambio seguro de correo.
+Las pruebas focalizadas previas y la confirmación manual local de recuperación
+respaldan el cierre; no se repitió la suite completa. La entrega productiva,
+remitente corporativo, URL HTTPS y reputación del correo permanecen como
+preparación de despliegue. La cobertura de las 37 fichas pasa a
+**3.528/37 (95,4%)**, con **13 requisitos bajo 100%**; ADMIN se mantiene en
+96,5% y P0/P1/P2 quedan en **95,0% / 96,3% / 92,5%**. El estado productivo
+continúa **NO-GO** por las brechas generales pendientes.
+
 ### Cierre funcional RF-AUD-02 — 25 de noviembre de 2026
 
 La revisión estática confirma en el código registro minimizado y correlacionado

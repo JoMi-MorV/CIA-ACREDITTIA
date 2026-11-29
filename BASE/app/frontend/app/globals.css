@@ -2,6 +2,12 @@
 @tailwind components;
 @tailwind utilities;
 
+@layer base {
+  :where(a, button, input, select, textarea):focus-visible {
+    @apply outline outline-2 outline-offset-2 outline-accent;
+  }
+}
+
 @layer components {
   .btn-primary {
     @apply rounded-md bg-accent px-3.5 py-2 text-sm font-semibold text-white transition hover:bg-accent-light disabled:opacity-50;
@@ -10,7 +16,7 @@
     @apply rounded-md border border-stone-300 bg-white px-3.5 py-2 text-sm text-stone-600 transition hover:bg-stone-100;
   }
   .input {
-    @apply w-full rounded-md border border-stone-300 bg-white px-3 py-2 text-sm focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent;
+    @apply w-full rounded-md border border-stone-300 bg-white px-3 py-2 text-sm focus:border-accent focus:ring-1 focus:ring-accent;
   }
   .tabla {
     @apply w-full text-left text-sm;

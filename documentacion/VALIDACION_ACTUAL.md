@@ -1,4 +1,63 @@
-# Validación funcional — actualizado al 28 de noviembre de 2026
+# Validación funcional — actualizado al 29 de noviembre de 2026
+
+## RF-CLI-01 — cierre funcional local/ngrok — 29 de noviembre de 2026
+
+RF-CLI-01 queda **IV/100% dentro del alcance funcional local/ngrok acordado
+por el usuario**. Comprende registro sujeto a aprobación, login, recuperación
+de contraseña, perfil y cambio seguro del correo de acceso. El cierre acepta
+el comportamiento implementado y no exige cambios adicionales de código ni
+pruebas de entregabilidad en producción.
+
+La evidencia automatizada ya documentada incluye:
+
+- `tests/test_auth.py tests/test_config_seguridad.py -k "forgot or reset or recuperacion_no_expone_token"`:
+  **11 aprobadas, 69 excluidas, 0 fallidas**; cubre opacidad de la respuesta,
+  emisión/invalidación/consumo de tokens, política de contraseña y revocación
+  de sesiones. La ejecución no envió correos reales.
+- `tests/test_auth.py` y `tests/test_esquema.py`: **56 aprobadas** en PostgreSQL
+  temporal para el cambio seguro de correo y su esquema; el build frontend
+  generó la ruta `/confirmar-correo`. La entrega/fallo SMTP de ese flujo se
+  comprobó mediante dobles.
+- El usuario confirmó que autenticación y recuperación funcionaron mediante
+  enlaces locales accesibles por ngrok. Es confirmación manual reportada; no
+  se reprodujo aquí ni demuestra entregabilidad productiva.
+
+No se repitió la suite backend completa. Un intento de regresión filtrada del
+29-11 no concluyó y no se contabiliza como evidencia. La aceptación productiva
+del remitente, dominio, URL HTTPS y entregabilidad/reputación del correo sigue
+pendiente como preparación de despliegue; no bloquea el 100% funcional acordado.
+
+## RNF-UX-01 — línea base funcional al 95% — 28 de noviembre de 2026
+
+Se acota el cierre al **95%**: experiencia funcional del portal y consola en la
+línea base común de teclado, etiquetas, foco y estados de interfaz. La
+validación responsive visual en teléfonos/tabletas queda pendiente como el 5%
+restante, según lo solicitado; no se afirma compatibilidad probada en
+dispositivos ni conformidad WCAG.
+
+Para eliminar brechas identificadas en componentes compartidos:
+
+- Los diálogos del portal y de la consola reciben foco al abrirse, confinan la
+  navegación Tab/Shift+Tab, cierran con Escape y devuelven el foco al control
+  que los abrió.
+- Los controles interactivos tienen indicador de foco visible; los enlaces del
+  menú del portal conservan nombre accesible aunque el texto visual se oculte,
+  y exponen la ruta activa.
+- Los errores y avisos del login, y los estados de carga/error/vacío comunes,
+  se exponen mediante regiones semánticas para tecnologías de asistencia.
+- Los campos del formulario de login usan etiquetas asociadas; los componentes
+  `Campo`, `Spinner`, `Vacio` y `Estado` establecen patrones reutilizables para
+  formularios y estados.
+
+La revisión de componentes más `npm run build` valida compilación y tipos; no
+es una auditoría visual en dispositivos, un recorrido manual exhaustivo de
+todas las páginas ni una certificación de accesibilidad. La validación
+responsive permanece abierta. En un smoke browser local de `/login`, los
+campos Email y Contraseña se localizaron por sus nombres accesibles; Tab y
+Shift+Tab recorrieron los controles y el foco de teclado mostró un outline de
+2 px en color accent. No se enviaron credenciales. El ciclo de foco de los
+modales quedó implementado en el hook compartido y revisado en código, pero no
+se ejecutó un recorrido manual autenticado de cada diálogo.
 
 ## Datos sintéticos para ver NRR y LTV/CAC en desarrollo — 28 de noviembre de 2026
 
@@ -72,8 +131,9 @@ con más de 25 contratos/50 alertas. Resultado: **4
 aprobadas, 0 fallidas**; se mantuvo un warning no bloqueante de Starlette/httpx.
 `npm run build` en `BASE/app/frontend` pasó y verificó tipos. No se ejecutó la
 suite backend completa, no se desplegó al servicio ngrok ni se realizó una
-migración. El cierre es funcional para el alcance aprobado, no una validación
-de producción ni de RF-SAL-02/03.
+migración. El cierre es funcional para el alcance aprobado y no valida
+producción; RF-SAL-02 cuenta con una validación focalizada independiente más
+adelante, mientras RF-SAL-03 conserva sus pendientes.
 
 ## RF-MET-01 — cierre funcional — 28 de noviembre de 2026
 
@@ -270,6 +330,46 @@ recuperación ante pérdida total corresponde a RNF-REC-01; disponibilidad,
 trazabilidad ampliada y garantía de jobs en vuelo no se declaran cerradas por
 esta ficha.
 
+## RF-SAL-02 — cierre funcional de monitoreo local — 28 de noviembre de 2026
+
+RF-SAL-02 queda **IV/100% dentro del alcance funcional local Compose**. No se
+cambió código de aplicación: el cierre usa las sondas y pruebas existentes,
+junto con la evidencia de recuperación local de API, worker, Redis y PostgreSQL
+del 20-11. El recorrido manual detuvo y restauró esos componentes por separado;
+la cola estaba vacía antes de detener worker, Redis y PostgreSQL, por lo que no
+demuestra redelivery de tareas en curso.
+
+El 28-11 se ejecutaron desde `BASE/app/backend` seis pruebas focalizadas
+existentes de `tests/test_ops.py`:
+
+- `test_heartbeat_expirado_se_clasifica_como_caido`
+- `test_sonda_api_mide_latencia_y_respuestas_5xx`
+- `test_sonda_api_inaccesible_se_clasifica_como_caida`
+- `test_sonda_api_aplica_umbral_p95`
+- `test_sonda_workers_detecta_redis_caido`
+- `test_sonda_workers_distingue_worker_y_umbral_de_cola`
+
+Resultado: **6 aprobadas, 0 fallidas**, en 1,25 s; un warning no bloqueante de
+deprecación de Starlette/httpx. La última regresión comprueba que un worker
+puede seguir respondiendo mientras la sonda de API detecta la caída, y que una
+cola de 500 permanece dentro del umbral mientras 501 se degrada. La prueba de
+heartbeat vencido confirma clasificación `caido`; las demás cubren latencia,
+errores 5xx, p95 y Redis.
+
+Los valores documentados son defaults locales, no un SLA: p95 sobre 800 ms,
+cola sobre 500, heartbeat TTL 300 s, apertura de incidente caído tras 3
+latidos fallidos, monitoreo tras 5 sanos, resolución tras 30 minutos sanos y
+anti-rebote de 10 minutos.
+PostgreSQL se degrada sobre 85% de conexiones. Si no existen muestras, p95
+permanece sin valor y la interfaz no lo presenta como medición; esto se
+verifica en la implementación, no con una prueba visual dedicada.
+
+**Límites:** Azure Blob permanece `no_verificado`; no se declara uptime/SLA
+productivo, recuperación ante pérdida total ni redelivery end-to-end ante una
+caída abrupta del worker. La asociación de impacto a empresa requiere evidencia
+verificable; la trazabilidad correlacionada de incidentes pertenece a RF-SAL-03.
+No se ejecutó nuevamente la suite backend completa ni se usó la base ngrok.
+
 ## Recorrido manual reportado por el usuario — 20 de noviembre de 2026
 
 El usuario confirmó que pasaron en ngrok:
@@ -282,7 +382,7 @@ El usuario confirmó que pasaron en ngrok:
   innecesaria.
 - Reintentos y alertas. No se detallaron los fallos simulados, condiciones
   terminales, componentes, umbrales o tiempos revisados; por eso esta
-  confirmación no basta para reevaluar los porcentajes de RF-SAL-02/03.
+  confirmación, por sí sola a esa fecha, no bastaba para reevaluar RF-SAL-02/03.
 
 Esta es evidencia reportada por el usuario; no se reprodujo independientemente
 en esta sesión ni se modificó la base ngrok. RF-AUD-01 sube de 90% a 100% en el

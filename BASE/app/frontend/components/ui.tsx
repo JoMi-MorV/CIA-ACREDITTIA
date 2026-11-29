@@ -1,5 +1,6 @@
 "use client";
-import { ReactNode, useEffect, useState } from "react";
+import { ReactNode, useEffect, useRef, useState } from "react";
+import { useDialogFocusTrap } from "@/components/useDialogFocusTrap";
 
 export const ESTADO_LABEL: Record<string, string> = {
   ok: "Vigente", falta: "Pendiente", venc: "Vencido", porvenc: "Por vencer",
@@ -70,20 +71,14 @@ export function Kpi({ titulo, valor, sub, color }: { titulo: string; valor: Reac
 export function Modal({ abierto, titulo, onCerrar, children, ancho = "max-w-lg" }: {
   abierto: boolean; titulo: string; onCerrar: () => void; children: ReactNode; ancho?: string;
 }) {
-  useEffect(() => {
-    if (!abierto) return;
-    const escapar = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onCerrar();
-    };
-    window.addEventListener("keydown", escapar);
-    return () => window.removeEventListener("keydown", escapar);
-  }, [abierto, onCerrar]);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useDialogFocusTrap(abierto, dialogRef, onCerrar);
 
   if (!abierto) return null;
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
       onClick={onCerrar}>
-      <div role="dialog" aria-modal="true" aria-labelledby="modal-titulo"
+      <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="modal-titulo" tabIndex={-1}
         className={`w-full ${ancho} max-h-[85vh] overflow-y-auto rounded-xl bg-white p-5 shadow-xl`}
         onClick={(e) => e.stopPropagation()}>
         <div className="mb-4 flex items-center justify-between">
@@ -222,7 +217,8 @@ export function Donut({ pct, size = 110 }: { pct: number; size?: number }) {
 
 export function Vacio({ mensaje, cta, onCta }: { mensaje: string; cta?: string; onCta?: () => void }) {
   return (
-    <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-10 text-center">
+    <div role="status" aria-live="polite"
+      className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-10 text-center">
       <p className="text-slate-500">{mensaje}</p>
       {cta && <button onClick={onCta} className="btn-primary mt-4">{cta}</button>}
     </div>

@@ -2,13 +2,16 @@
 
 ## Estado actual verificado
 
-Actualizado al 28-11-2026; avances reconciliados con el SRS v1.28.
+Actualizado al 29-11-2026; avances reconciliados con el SRS v1.31.
 
-- Avance estimado vigente: **93,7%** para las 37 fichas SRS (`3.468 / 37`); 15
+- Avance estimado vigente: **95,4%** para las 37 fichas SRS (`3.528 / 37`); 13
   fichas permanecen bajo 100%.
   El promedio de las ocho áreas ADMIN, recalculado desde sus fichas asociadas,
-  es **95,7%**; P0/P1/P2: 95,0%, 94,5% y 89,2%. Son estimaciones de cobertura,
+  es **96,5%**; P0/P1/P2: 95,0%, 96,3% y 92,5%. Son estimaciones de cobertura,
   no aceptación integral ni preparación productiva.
+- RNF-UX-01 queda en **95%** para la línea base funcional de teclado,
+  etiquetas, foco y estados; la validación responsive en dispositivos sigue
+  pendiente.
 - RNF-OPE-01 queda **IV/100% para observabilidad y recuperación funcional en
   Compose local**; no acredita SLA productivo, recuperación ante pérdida total
   ni redelivery de trabajos en curso tras caída abrupta del worker.
@@ -32,8 +35,9 @@ Actualizado al 28-11-2026; avances reconciliados con el SRS v1.28.
   las vistas top-25/top-50 se validaron con cuatro pruebas focalizadas y build.
   DEC-04 considera riesgo formal la ausencia de actividad humana en 30 días;
   el umbral <50% es una señal descriptiva adicional.
-  La paginación completa y los requisitos operacionales RF-SAL-02/03 permanecen
-  fuera de este cierre.
+  La paginación completa queda fuera de este cierre; RF-SAL-02 se cierra por
+  separado al 100% en alcance funcional local y RF-SAL-03 conserva su brecha de
+  trazabilidad de incidentes.
 - RF-SEG-03 queda **IV/100% dentro del alcance temporal acordado**: el usuario
   confirmó el túnel ngrok operativo; la evidencia manual registrada verificó
   `/login` y el rechazo anónimo de una ruta protegida de API. Usar únicamente
@@ -42,8 +46,9 @@ Actualizado al 28-11-2026; avances reconciliados con el SRS v1.28.
 - RF-AUD-01 sube de **90% a 100% IV/P0** tras la confirmación manual de cambios
   de permisos/roles, estados y pausa/reanudación con valores anterior/nuevo y
   metadatos de auditoría. El recorrido multiempresa también fue confirmado por
-  el usuario. Reintentos y alertas se reportaron verificados, pero RF-SAL-02/03
-  conservan sus porcentajes hasta documentar escenarios y umbrales.
+  el usuario. RF-SAL-02 queda IV/100% para monitoreo funcional local con seis
+  pruebas focalizadas aprobadas y umbrales documentados como defaults, no SLA;
+  RF-SAL-03 conserva pendiente la trazabilidad correlacionada de incidentes.
 - RF-AUD-03 queda **IV/100% en alcance funcional local**: exportación ZIP de
   negocio por alcance, documentos asociados, motivo y auditoría implementados;
   lecturas de metadatos y emisión de URL documental también se registran.
@@ -80,9 +85,16 @@ Actualizado al 28-11-2026; avances reconciliados con el SRS v1.28.
   locales. La regresión focalizada posterior pasó **14/14**. La suite completa
   se ejecutó el 19-11 tras las correcciones y pasó **526/526**. Detalle en
   [Validación actual](documentacion/VALIDACION_ACTUAL.md).
-- RF-CLI-01 está en 80% por el cambio seguro de correo; RF-SAL-03, en 95% por
-  el progreso medible y la actualización automática de procesos. La entrega
-  SMTP se probó con dobles y se confirmó un servidor Gmail real con envío exitoso.
+- RF-CLI-01 queda **IV/100% en el alcance funcional local/ngrok acordado**:
+  registro, login, recuperación, perfil y cambio seguro de correo. La evidencia
+  focalizada y la confirmación manual local están en
+  [Validación actual](documentacion/VALIDACION_ACTUAL.md). La entrega SMTP
+  productiva, el remitente corporativo y la URL HTTPS definitiva siguen como
+  preparación de despliegue, no como brechas funcionales.
+- RF-SAL-03 permanece en 95% por el progreso medible y la actualización
+  automática de procesos. La entrega SMTP se probó con dobles y se confirmó
+  envío real de invitación; eso no se presenta como prueba de entrega real del
+  correo de recuperación o cambio de correo.
 - **Auditoría npm del frontend — 19-11-2026:** se resolvieron los cuatro
   paquetes vulnerables reportados: `next` 14.2.5 → 15.5.29, `postcss`
   8.4.38/8.4.31 → 8.5.23, `source-map-js` 1.2.1 → 1.2.4 y
@@ -873,21 +885,23 @@ con enlaces previos. Las rutas Ops antiguas de Plataforma, Usuarios e
 Indicadores también redirigen a sus destinos Admin. `/admin` y la entrada Ops
 abren ahora el Dashboard global.
 
-## Cambios a la fecha — 28-11-2026
+## Cambios a la fecha — 29-11-2026
 
-El documento funcional vigente es el [SRS v1.28](documentacion/SRS.md). Esta
+El documento funcional vigente es el [SRS v1.31](documentacion/SRS.md). Esta
 sección resume los cambios relevantes y el estado conocido a la fecha; no
 sustituye los criterios, pendientes ni evidencias detallados en el SRS y la
 [validación actual](documentacion/VALIDACION_ACTUAL.md).
 
-**Resumen del corte:** la suma de las 37 fichas es **93,7% (3.468/37)** y el
-promedio simple de las ocho áreas ADMIN es **95,7%**; P0/P1/P2: 95,0%, 94,5%
-y 89,2%. Las cifras incorporan RF-MET-01 al 100% en el alcance funcional
-acordado y RF-SAL-01 al 100% en el alcance resumido acordado, ambos con pruebas
-focalizadas, RF-CLI-04 al 100% con revisión IA simulada y RF-CLI-08 al 100% en
-alcance funcional reducido, y RNF-OPE-01 al 100% para operación local observable
-y recuperación funcional; la suite backend completa quedó diferida por
-decisión del usuario.
+**Resumen del corte:** la suma de las 37 fichas es **95,4% (3.528/37)** y el
+promedio simple de las ocho áreas ADMIN es **96,5%**; P0/P1/P2: 95,0%, 96,3%
+y 92,5%. Permanecen 13 requisitos bajo 100%. Las cifras incorporan RF-CLI-01
+al 100% en el alcance funcional local/ngrok acordado, RF-MET-01 al 100% en el
+alcance funcional acordado y RF-SAL-01 al 100% en el alcance resumido acordado,
+con pruebas focalizadas, RF-CLI-04 al 100% con revisión IA simulada y RF-CLI-08 al 100% en
+alcance funcional reducido, RNF-OPE-01 al 100% para operación local observable
+y recuperación funcional, y RF-SAL-02 al 100% para monitoreo funcional local;
+RNF-UX-01 queda al 95% con responsive en dispositivos
+pendiente; la suite backend completa quedó diferida por decisión del usuario.
 También incorporan RF-SEG-03 al 100% en el alcance
 temporal de la demo pública con datos sintéticos. No ponderan
 las áreas por tamaño. RF-CLI-09
@@ -897,9 +911,9 @@ IV/100%; RNF-SEG-01, IV/100% en el entorno destino; y RF-SEG-02, PAR/95% tras
 confirmar el recorrido de concesión y su auditoría, incluida la exportación
 global y por empresa. RF-AUD-01 queda IV/100% tras revisar valores
 anterior/nuevo y metadatos de auditoría en cambios de permisos/roles, estados y
-pausas. El usuario también confirmó el recorrido multiempresa. Reintentos y
-alertas se reportaron validados manualmente, pero sus escenarios/umbrales no
-están detallados y no cambian todavía los porcentajes de RF-SAL-02/03.
+pausas. El usuario también confirmó el recorrido multiempresa. RF-SAL-02 se
+cierra en este corte con las seis pruebas focalizadas actuales y la evidencia
+local de recuperación; RF-SAL-03 mantiene pendiente la trazabilidad investigable.
 RNF-PER-01 queda IV/100% para la carga local sintética acordada: siete rutas
 cumplieron p95 ≤ 800 ms y cero errores, con p95 máximo de 729,5 ms. Esta prueba
 no es SLA ni certificación de producción. Las suites focalizadas de seguridad

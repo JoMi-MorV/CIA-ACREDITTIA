@@ -90,7 +90,9 @@ export default function Sidebar() {
       )}
       <nav className="ml-auto flex max-w-[calc(100vw-145px)] gap-1 overflow-x-auto px-2 md:ml-0 md:max-w-none md:flex-1 md:flex-col md:gap-1 md:overflow-visible md:px-0">
         {esAdmin && !viendoEmpresa && (
-          <Link href="/admin/dashboard" className={`flex items-center gap-3 rounded-md px-3 py-2 text-sm ${path.startsWith("/admin") ? "bg-accent font-semibold" : "hover:bg-white/10"}`}>
+          <Link href="/admin/dashboard" aria-label="Panel admin"
+            aria-current={path.startsWith("/admin") ? "page" : undefined}
+            className={`flex items-center gap-3 rounded-md px-3 py-2 text-sm ${path.startsWith("/admin") ? "bg-accent font-semibold" : "hover:bg-white/10"}`}>
             <span className="grid h-5 w-5 place-items-center border border-current/60 text-xs">+</span><span className="hidden md:inline">Panel admin</span>
           </Link>
         )}
@@ -100,6 +102,9 @@ export default function Sidebar() {
           .filter((i) => i.href !== "/planes-servicios" || user?.role === "company")
           .map((i) => (
           <Link key={i.href} href={i.href}
+            aria-label={i.href === "/alertas" && noLeidas > 0
+              ? `${i.nombre}: ${noLeidas} sin leer` : i.nombre}
+            aria-current={path.startsWith(i.href) ? "page" : undefined}
             className={`flex shrink-0 items-center gap-3 rounded-md px-3 py-2 text-sm ${path.startsWith(i.href) ? "bg-accent font-semibold" : "hover:bg-white/10"}`}>
             <span className="grid h-5 w-5 place-items-center border border-current/60 text-xs">{i.icono}</span><span className="hidden md:inline">{viendoEmpresa && i.href === "/perfil" ? "Perfil de empresa" : i.nombre}</span>
             {i.href === "/alertas" && noLeidas > 0 && (

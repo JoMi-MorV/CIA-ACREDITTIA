@@ -1,8 +1,9 @@
 "use client";
 /** Piezas de interfaz de la consola: tarjetas, KPI, pills, controles. */
-import { useCallback, useEffect, useId, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { useI18n, LANGS } from "@/lib/ops/i18n";
 import { useTema } from "@/lib/ops/theme";
+import { useDialogFocusTrap } from "@/components/useDialogFocusTrap";
 
 export function Card({ children, className = "" }:
   { children: React.ReactNode; className?: string }) {
@@ -170,18 +171,15 @@ export function Modal({ titulo, abierto, onCerrar, children }: {
   titulo: string; abierto: boolean; onCerrar: () => void;
   children: React.ReactNode;
 }) {
-  useEffect(() => {
-    if (!abierto) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onCerrar(); };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [abierto, onCerrar]);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useDialogFocusTrap(abierto, dialogRef, onCerrar);
+
   if (!abierto) return null;
   return (
     <div className="fixed inset-0 z-50 grid place-items-center p-4"
       style={{ background: "rgb(15 23 42 / .55)" }}
       onMouseDown={(e) => { if (e.target === e.currentTarget) onCerrar(); }}>
-      <div role="dialog" aria-modal="true" aria-label={titulo}
+      <div ref={dialogRef} role="dialog" aria-modal="true" aria-label={titulo} tabIndex={-1}
         className="ops-card w-full max-w-md p-5">
         <h3 className="ops-title mb-3 text-[15px]">{titulo}</h3>
         {children}
@@ -197,11 +195,11 @@ export function Estado({ cargando, error, reintentar, children }: {
 }) {
   const { t } = useI18n();
   if (cargando) {
-    return <div className="py-10 text-center text-sm" style={{ color: "var(--ops-mut)" }}>{t("comun.cargando")}</div>;
+    return <div role="status" aria-live="polite" className="py-10 text-center text-sm" style={{ color: "var(--ops-mut)" }}>{t("comun.cargando")}</div>;
   }
   if (error) {
     return (
-      <div className="py-8 text-center text-sm" style={{ color: "var(--ops-crit)" }}>
+      <div role="alert" className="py-8 text-center text-sm" style={{ color: "var(--ops-crit)" }}>
         {t("comun.error", { msg: error })}
         {reintentar && (
           <div className="mt-2">

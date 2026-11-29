@@ -98,8 +98,8 @@ export default function LoginPage() {
             </button>
           ))}
         </div>
-        {error && <p className="mb-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
-        {aviso && <p className="mb-4 rounded-lg bg-sky-50 px-3 py-2 text-sm text-sky-800">{aviso}</p>}
+        {error && <p role="alert" className="mb-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
+        {aviso && <p role="status" aria-live="polite" className="mb-4 rounded-lg bg-sky-50 px-3 py-2 text-sm text-sky-800">{aviso}</p>}
         {tab === "login" && (
           <form onSubmit={login} className="space-y-4">
             <Campo etiqueta="Email"><input className="input" type="email" value={f.email} onChange={set("email")} required /></Campo>
