@@ -1,7 +1,7 @@
 # Resumen de requisitos ADMIN
 
 **Corte ADMIN:** 29 de noviembre de 2026  
-**Base documental:** SRS versión 1.31, GAP, `VALIDACION_ACTUAL.md` y el [cronograma de cierre de 2 semanas](CRONOGRAMA_CIERRE_PRODUCCION.md).
+**Base documental:** SRS versión 1.32, GAP, `VALIDACION_ACTUAL.md` y el [cronograma de cierre de 2 semanas](CRONOGRAMA_CIERRE_PRODUCCION.md).
 **Propósito:** resumir el estado técnico de las ocho prioridades ADMIN, distinguir lo implementado de lo validado y describir el alcance y las brechas restantes.
 
 Este documento es una guía de revisión, no una aceptación contractual ni una certificación de producción. Los estados reflejan los requisitos y la evidencia descritos en el [SRS](SRS.md) y en [VALIDACION_ACTUAL.md](VALIDACION_ACTUAL.md). `IV` significa implementado y validado dentro del alcance probado; `ISV`, implementado sin validación completa; `PAR`, parcial; `COR`, requiere corrección; y `PEN`, pendiente. Los porcentajes estimados del SRS no equivalen a porcentaje de cumplimiento validado.
@@ -9,8 +9,12 @@ Este documento es una guía de revisión, no una aceptación contractual ni una 
 La actualización del 29-11-2026 cierra RF-CLI-01 en IV/100% dentro del alcance
 funcional local/ngrok acordado, con las pruebas focalizadas y confirmación
 manual registradas en `VALIDACION_ACTUAL.md`; SMTP productivo y entregabilidad
-quedan como preparación de despliegue. La suma vigente de las 37 fichas es
-3.528/37 (95,4%) y quedan 13 requisitos bajo 100%.
+quedan como preparación de despliegue. La suite backend completa posterior a
+las correcciones pasó 565/565, 0 fallidas y código de salida 0 en PostgreSQL
+temporal. Finalizó aproximadamente a las 16:00 hora local, tras 8923,53 s
+(2 h 28 min 43 s), con 1 warning no bloqueante de compatibilidad/deprecación
+Starlette/httpx. La suma vigente de las 37 fichas es 3.528/37 (95,4%) y quedan
+13 requisitos bajo 100%.
 
 La actualización del 13-10-2026 registra mejoras de interfaz y auditoría
 descritas abajo y una revisión de código/documentación de las ocho prioridades.
@@ -129,7 +133,7 @@ producción.
 | 1 | Dashboard global | **90%** | **RF-DAS-01 IV (100%); RF-DAS-02 PAR (80%)** | RF-DAS-01 validado con universos y estados de documentos alineados, N/A sin denominador, pruebas y revisión visual confirmada. RF-DAS-02 aún requiere sus series de adopción. |
 | 2 | Gestión global de empresas | **90%** | **IV en alcance verificado; rechazo/casos límite pendientes** — RF-EMP-01/02 | Tabla «Empresas (cuentas)» con industria y estado de cuenta; detalle de perfiles y responsables por contrato. Flujo normal de registro/aprobación verificado; falta validar rechazo y transiciones repetidas. |
 | 3 | Buscador global | **100%** | **RF-BUS-01 IV (100%); RF-BUS-02 IV/P0 (100%)** | Autorización por categoría, detalle directo y exportación ZIP con concesiones y alcance validados por pruebas focalizadas. El listado administrativo independiente de usuarios queda en RF-USU. |
-| 4 | Métricas SaaS | **95,0%** | **Mixto** — RF-MET-01 **IV/100%**, RF-MET-02 **100%**, RF-MET-03 **PAR/85%** | RF-MET-01 validado con pruebas focalizadas de definiciones, UF/periodos, snapshots, series, revisiones IA, agrupamiento visual y NRR. Quedan pendientes propios de RF-MET-03; la suite backend completa quedó diferida por decisión del usuario. |
+| 4 | Métricas SaaS | **95,0%** | **Mixto** — RF-MET-01 **IV/100%**, RF-MET-02 **100%**, RF-MET-03 **PAR/85%** | RF-MET-01 validado con pruebas focalizadas de definiciones, UF/periodos, snapshots, series, revisiones IA, agrupamiento visual y NRR; la suite backend completa posterior pasó 565/565 el 29-11. Quedan pendientes propios de RF-MET-03 y la preparación productiva. |
 | 5 | Alertas y salud de clientes | **98,3%** | **Mixto:** RF-SAL-01 **IV/100% en alcance resumido**; RF-SAL-02 **IV/100% local**; RF-SAL-03 **ISV/95%** | RF-SAL-02 valida sondas, heartbeat y thresholds locales con seis pruebas focalizadas y evidencia de recuperación Compose. La trazabilidad correlacionada de incidentes sigue pendiente en RF-SAL-03; Azure Blob y SLA productivo no están acreditados. |
 | 6 | Usuarios, roles y permisos | **90,0%** | **Mixto:** RF-USU-01 **IV/100%**; RF-USU-02 **PAR/80%** | Invitación por el flujo de empresa; consola ADMIN paginada, revocación/reactivación y transferencia directa a empresa aprobada con motivo/auditoría. La matriz exhaustiva y el aislamiento de RF-USU-02 siguen pendientes. |
 | 7 | Auditoría y trazabilidad | **100,0%** | **RF-AUD-01/02/03 al 100% funcional en sus alcances acordados** | RF-AUD-02 cuenta con revisión de eventos, retención, acceso ADMIN auditado, revocación administrativa por acción y protección append-only; 16 pruebas focalizadas pasaron, con un warning no bloqueante. Producción y revisión de históricos permanecen bajo RNF-PRV-01/DEC-08. |
@@ -254,7 +258,8 @@ términos. Siete pruebas focalizadas únicas pasaron en PostgreSQL temporal;
 `npm run build` y la comprobación runtime de agrupamiento también pasaron. La
 base Compose de desarrollo ya reportaba esquema 26; no se aplicó migración en
 esta validación. RF-MET-01 queda IV/100% en el alcance funcional acordado; la
-suite backend completa sigue diferida.
+suite backend completa posterior pasó 565/565 el 29-11. Esto no sustituye los
+pendientes específicos de RF-MET-03 ni la aceptación productiva.
 
 **Actualización al 13-10-2026:** los indicadores de uso/adopción, usuarios por
 plan/industria y clientes de baja actividad se encuentran en Salud de clientes,

@@ -1,13 +1,21 @@
 # Consola Interna de Administración — código backend
 
+### Suite backend completa — 29-11-2026
+
+Tras corregir las 20 fallas iniciales y validar el grupo focalizadamente
+(20/20), `python -m pytest -q` desde `BASE/app/backend` pasó **565/565**, sin
+fallos y con código de salida 0. Finalizó aproximadamente a las **16:00 hora
+local**, tras **8923,53 s (2 h 28 min 43 s)**; se registró 1 warning no
+bloqueante de compatibilidad/deprecación entre Starlette y httpx. Se usó
+PostgreSQL temporal; el fixture sustituye `citext` y neutraliza `pg_trgm`.
+No constituye certificación productiva. Evidencia detallada en
+[Validación actual](documentacion/VALIDACION_ACTUAL.md).
+
 ### Suite backend completa — 19-11-2026
 
-`python -m pytest -q` desde `BASE/app/backend` pasó **526 pruebas, 0 fallidas
-y 1 warning** no bloqueante de Starlette/httpx en **1200.50 s**. La suite se
-ejecutó en PostgreSQL temporal; el fixture sustituye `citext` y neutraliza
-`pg_trgm`, por lo que este resultado no certifica producción ni valida esas
-extensiones reales. El detalle está en
-[Validación actual](documentacion/VALIDACION_ACTUAL.md).
+Registro histórico: `python -m pytest -q` desde `BASE/app/backend` pasó
+**526 pruebas, 0 fallidas y 1 warning** no bloqueante de Starlette/httpx en
+1200.50 s. La corrida posterior del 29-11 se registra arriba.
 
 ### Contexto del corte del 03-11-2026
 
@@ -58,16 +66,17 @@ El módulo operativo sigue siendo una base funcional relevante, pero el estado r
                      "22_normalizar_tipo_token_password.sql",
                      "23_respaldo_diario_rpo24h.sql",
                      "24_solicitudes_estado_cuenta.sql",
-                     "25_empresa_rechazada_borrado_auditable.sql"]
-   SCHEMA_VERSION = 25
+                     "25_empresa_rechazada_borrado_auditable.sql",
+                     "26_historial_suscripciones_nrr.sql"]
+   SCHEMA_VERSION = 26
    ```
 
-   El esquema vigente es la versión 25. `apply_schema()` aplica únicamente las
+   El esquema vigente es la versión 26. `apply_schema()` aplica únicamente las
    migraciones pendientes y el migrador externo conserva el DDL fuera del
    arranque de la API. No actualizar solo el número esperado: deben existir
    todos los scripts desde el estado anterior compatible.
 
-4. **`.env` / config** — `SCHEMA_VERSION_ESPERADA=25` y, cuando existan,
+4. **`.env` / config** — `SCHEMA_VERSION_ESPERADA=26` y, cuando existan,
    los settings financieros: `OPS_VALOR_UF`, `OPS_CAC_CLP`,
    `OPS_MARGEN_BRUTO_PCT`, `OPS_OBJETIVO_CHURN_PCT` (defaults en
    `config_ops.py`; con `OPS_CAC_CLP=0` el endpoint devuelve `ltv_cac: null`

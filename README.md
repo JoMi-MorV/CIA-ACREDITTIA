@@ -2,7 +2,7 @@
 
 ## Estado actual verificado
 
-Actualizado al 29-11-2026; avances reconciliados con el SRS v1.31.
+Actualizado al 29-11-2026; avances reconciliados con el SRS v1.32.
 
 - Avance estimado vigente: **95,4%** para las 37 fichas SRS (`3.528 / 37`); 13
   fichas permanecen bajo 100%.
@@ -74,23 +74,25 @@ Actualizado al 29-11-2026; avances reconciliados con el SRS v1.31.
   rutas, 100 solicitudes por ruta, concurrencia máxima 10, p95 entre 252,0 y
   729,5 ms y cero errores HTTP. No es SLA ni certificación de producción;
   resultados y límites en [Validación actual](documentacion/VALIDACION_ACTUAL.md).
-- El 29-11-2026 la suite completa detectó **20 fallos de 565 pruebas**. Tras
-  corregir migraciones, restauración de respaldos y datos demo, las 20 pruebas
-  afectadas pasaron en una ejecución focalizada (**20/20**, 2139,65 s); no se
-  volvió a ejecutar toda la suite. La ejecución focalizada tuvo un warning de
-  deprecación de Starlette/httpx y requirió liberar transacciones obsoletas que
-  bloqueaban `TRUNCATE` en el PostgreSQL temporal.
+- La suite backend completa posterior a esas correcciones terminó el
+  29-11-2026 y finalizó aproximadamente a las **16:00 (hora local)** con
+  **565/565 aprobadas, 0 fallidas y código de salida 0**. Duró **8923,53 s
+  (2 h 28 min 43 s)** y reportó **1 warning de compatibilidad/deprecación
+  entre Starlette y httpx**, no bloqueante. Se ejecutó contra PostgreSQL
+  temporal; el fixture sustituye `citext` y neutraliza `pg_trgm`. No es
+  certificación de producción.
 - Las suites focalizadas de roles/configuración/tenants/esquema pasaron
-  **76/76**; las de documentos/búsqueda/backups/privacidad, **88/88**. El 19-11
-  se ejecutó la suite backend completa después de las correcciones: **526
-  aprobadas, 0 fallidas y 1 warning** no bloqueante de Starlette/httpx, en
-  **1200.50 s**. La ejecución usa PostgreSQL temporal y el fixture sustituye
+  **76/76**; las de documentos/búsqueda/backups/privacidad, **88/88**. Registro
+  histórico: el 19-11 la suite backend completa pasó **526/526**, con 1 warning
+  Starlette/httpx, en **1200.50 s**. La corrida posterior del 29-11 aprobó
+  565/565; ambas usaron PostgreSQL temporal y el fixture sustituye
   `citext` y neutraliza `pg_trgm`; no es certificación productiva.
 - El 17-11 se corrigieron hallazgos de auditoría en estados de pago, límites de
   cuerpos de webhooks/subidas/importación de respaldos y contención de rutas
-  locales. La regresión focalizada posterior pasó **14/14**. La suite completa
-  se ejecutó el 19-11 tras las correcciones y pasó **526/526**. Detalle en
-  [Validación actual](documentacion/VALIDACION_ACTUAL.md).
+  locales. La regresión focalizada posterior pasó **14/14**. La ejecución del
+  19-11 pasó 526/526 como resultado histórico; la repetición completa más
+  reciente, del 29-11, pasó **565/565** después de las correcciones adicionales.
+  Detalle en [Validación actual](documentacion/VALIDACION_ACTUAL.md).
 - RF-CLI-01 queda **IV/100% en el alcance funcional local/ngrok acordado**:
   registro, login, recuperación, perfil y cambio seguro de correo. La evidencia
   focalizada y la confirmación manual local están en
@@ -153,7 +155,7 @@ Documentos vigentes:
 
 | Fecha | Ejecución | Resultado | Observaciones |
 |---|---|---|---|
-| 29-11-2026 | Suite completa (565 pruebas) y revalidación focalizada de las 20 fallidas | Suite completa: **545 aprobadas, 20 fallidas**; focalizada posterior: **20 aprobadas, 0 fallidas** | 35:39 para la focalizada; 1 warning Starlette/httpx. PostgreSQL temporal; se liberaron transacciones obsoletas que bloqueaban `TRUNCATE`. No se repitió la suite completa. |
+| 29-11-2026 | Suite completa inicial, revalidación focalizada y repetición completa posterior | Inicial: **545 aprobadas, 20 fallidas**; focalizada: **20/20**; repetición completa: **565/565 aprobadas, 0 fallidas**, código de salida 0 | Repetición: 8923,53 s (2 h 28 min 43 s), finalizó aproximadamente a las 16:00 hora local; 1 warning no bloqueante de compatibilidad/deprecación Starlette/httpx. PostgreSQL temporal; se liberaron transacciones obsoletas solo en esa base. Fixture sustituye `citext` y neutraliza `pg_trgm`. |
 | 19-11-2026 | Suite completa: `cd BASE/app/backend; python -m pytest -q` | **526 aprobadas, 0 fallidas** | 1200.50 s; 1 warning no bloqueante Starlette/httpx. PostgreSQL temporal; el fixture sustituye `citext` y neutraliza `pg_trgm`; no es validación productiva. |
 | 16-11-2026 | Suite completa: `cd BASE/app/backend; python -m pytest -q` | **492 aprobadas, 0 fallidas** | Corte histórico; 1 warning no bloqueante Starlette/httpx. El fixture sustituye `citext` y neutraliza `pg_trgm`. |
 | 14-10-2026 | Suite completa: `cd BASE/app/backend; python -m pytest -q` | **399 aprobadas, 0 fallidas** | 1 warning de compatibilidad Starlette/httpx. Corte histórico, sustituido por la ejecución del 19-11. |
@@ -895,7 +897,7 @@ abren ahora el Dashboard global.
 
 ## Cambios a la fecha — 29-11-2026
 
-El documento funcional vigente es el [SRS v1.31](documentacion/SRS.md). Esta
+El documento funcional vigente es el [SRS v1.32](documentacion/SRS.md). Esta
 sección resume los cambios relevantes y el estado conocido a la fecha; no
 sustituye los criterios, pendientes ni evidencias detallados en el SRS y la
 [validación actual](documentacion/VALIDACION_ACTUAL.md).
@@ -909,9 +911,12 @@ con pruebas focalizadas, RF-CLI-04 al 100% con revisión IA simulada y RF-CLI-08
 alcance funcional reducido, RNF-OPE-01 al 100% para operación local observable
 y recuperación funcional, y RF-SAL-02 al 100% para monitoreo funcional local;
 RNF-UX-01 queda al 95% con responsive en dispositivos
-pendiente. La suite backend completa se ejecutó el 29-11 (545/565 aprobadas);
-las 20 fallidas se corrigieron y pasaron focalizadas, pero falta repetir la
-suite completa tras esos cambios.
+pendiente. Tras corregir las 20 fallas iniciales, la suite completa se repitió
+el 29-11 y pasó **565/565**, sin fallos, en PostgreSQL temporal. Finalizó
+aproximadamente a las 16:00 hora local, con código de salida 0 y 1 warning no
+bloqueante de compatibilidad/deprecación Starlette/httpx. El detalle y las
+limitaciones del fixture constan en
+[Validación actual](documentacion/VALIDACION_ACTUAL.md).
 También incorporan RF-SEG-03 al 100% en el alcance
 temporal de la demo pública con datos sintéticos. No ponderan
 las áreas por tamaño. RF-CLI-09

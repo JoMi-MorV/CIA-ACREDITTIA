@@ -1,10 +1,10 @@
 # Gap Analysis — Acredittia
 
-**Corte vigente:** 29-11-2026 (cierres funcionales RF-MET-01, RF-SAL-01/02, RF-CLI-01/04/08 y RNF-OPE-01; RNF-UX-01 al 95%)  
+**Corte vigente:** 29-11-2026 (suite backend completa 565/565; cierres funcionales RF-MET-01, RF-SAL-01/02, RF-CLI-01/04/08 y RNF-OPE-01; RNF-UX-01 al 95%)  
 **Estado:** funcionalmente avanzado; **NO-GO** para producción con datos reales.
 
 Este análisis refleja la implementación y la evidencia documentada en el SRS
-v1.31 y en [VALIDACION_ACTUAL.md](./VALIDACION_ACTUAL.md). Distingue entre
+v1.32 y en [VALIDACION_ACTUAL.md](./VALIDACION_ACTUAL.md). Distingue entre
 funcionalidad local, validación en el entorno destino y aceptación para
 producción; una no sustituye a las otras.
 
@@ -16,6 +16,11 @@ producción; una no sustituye a las otras.
 - Promedios estimados P0/P1/P2: **95,0% / 96,3% / 92,5%**.
 - Son promedios documentales de avance por requisito, no un porcentaje
   ponderado del producto, aceptación contractual ni preparación productiva.
+- La regresión backend completa posterior a las correcciones pasó
+  **565/565**, con 0 fallidas y código de salida 0, el 29-11-2026. Finalizó
+  aproximadamente a las 16:00 hora local, tras 8923,53 s (2 h 28 min 43 s),
+  con 1 warning no bloqueante de compatibilidad/deprecación Starlette/httpx.
+  Se ejecutó en PostgreSQL temporal y no certifica el entorno productivo.
 - El proyecto sigue **NO-GO** hasta cerrar los bloqueos P0 de privacidad
   (DEC-08/RNF-PRV-01), seguridad y continuidad, y validar el despliegue real.
 
@@ -95,7 +100,7 @@ inflar el avance.
 | Dashboard global | 90,0% | `RF-DAS-01` al 100%; `RF-DAS-02` al 80%; KPI y universos acordados. | Completar/aceptar las series de actividad y crecimiento incluidas en el alcance de `RF-DAS-02`. |
 | Gestión global de empresas | 100,0% | `RF-EMP-01/02` con 100% en las fichas; el 100% de `RF-EMP-02` cubre el flujo normal de registro/aprobación. | Validar rechazo y transiciones/casos límite; el valor de las fichas no significa que esos casos estén cerrados. |
 | Buscador global | 100,0% | `RF-BUS-01/02` validados en las rutas y operaciones probadas. | Ninguna para estos requisitos. El listado ADMIN de usuarios se mantiene en `RF-USU`. |
-| Métricas SaaS | 95,0% | Promedio de `RF-MET-01` 100% (IV), `RF-MET-02` 100% y `RF-MET-03` 85%. RF-MET-01 quedó validado con pruebas focalizadas de definiciones, series, snapshots, períodos/monedas, revisiones IA, agrupamiento visual y NRR. | Completar los pendientes propios de `RF-MET-03`; NRR por plan sigue opcional. La suite backend completa de RF-MET-01 se mantuvo diferida por decisión del usuario. |
+| Métricas SaaS | 95,0% | Promedio de `RF-MET-01` 100% (IV), `RF-MET-02` 100% y `RF-MET-03` 85%. RF-MET-01 quedó validado con pruebas focalizadas de definiciones, series, snapshots, períodos/monedas, revisiones IA, agrupamiento visual y NRR; la regresión backend completa posterior pasó 565/565 el 29-11. | Completar los pendientes propios de `RF-MET-03`; NRR por plan sigue opcional. La regresión completa no sustituye los criterios restantes ni la preparación productiva. |
 | Alertas y salud | 98,3% | Promedio de `RF-SAL-01` IV/100% en el alcance resumido acordado, `RF-SAL-02` IV/100% local y `RF-SAL-03` 95%. RF-SAL-02 cuenta con seis pruebas focalizadas de sondas y evidencia de recuperación local. | La paginación completa queda fuera del alcance aprobado de RF-SAL-01. La trazabilidad correlacionada de incidentes continúa pendiente en RF-SAL-03; Azure Blob y SLA productivo no se acreditan. |
 | Usuarios, roles y permisos | 90,0% | `RF-USU-01` IV/100% en alcance simplificado y `RF-USU-02` 80%; invitación por el flujo de empresa, paginación validada con 10 cuentas de prueba, revocación/reactivación y transferencia directa ADMIN a empresa aprobada. | Completar matriz de permisos, combinaciones y pruebas de aislamiento de `RF-USU-02`; la aceptación productiva sigue pendiente. No se validó volumen superior a 10 cuentas. |
 | Auditoría y trazabilidad | 100,0% | `RF-AUD-01/02/03` al 100% en sus alcances funcionales acordados; RF-AUD-02 pasó 16 pruebas focalizadas el 25-11-2026. | La aprobación de producción, aplicación de DEC-08 a datos reales y tratamiento de históricos siguen pendientes en RNF-PRV-01. |
@@ -152,9 +157,12 @@ criticidad o aceptación aprobado.
    Siguen fuera del cierre funcional local el destino externo, el procedimiento
    externo de claves y la recuperación ante pérdida total; no se exige una
    prueba separada en staging.
-2. **Regresión (`RNF-VAL-01`).** Tras corregir las rutas de migración, el
-   19-11-2026 la suite backend completa pasó **526/526**, con un warning no
-   bloqueante, en 1200.50 s. `tests/test_esquema.py` y
+2. **Regresión (`RNF-VAL-01`).** Tras corregir las 20 fallas observadas en la
+   ejecución inicial del 29-11 y validar el grupo focalizadamente, la suite
+   backend completa pasó **565/565**, sin fallos y con código de salida 0, en
+   8923,53 s (2 h 28 min 43 s), finalizando aproximadamente a las 16:00 hora
+   local. Se reportó 1 warning no bloqueante de compatibilidad/deprecación
+   Starlette/httpx. `tests/test_esquema.py` y
    `tests/test_admin_backups.py` también pasaron 41/41 tras agregar la migración
    23 al fixture y probar la actualización de respaldos v22 durante la
    restauración. La suite usa PostgreSQL temporal y el fixture sustituye
@@ -167,7 +175,8 @@ criticidad o aceptación aprobado.
    conservar evidencia reproducible del entorno destino.
 3. **Dependencias y reproducibilidad (`RNF-REP-01`).** Cerrado al 100% en el
    alcance de locks Python con hashes, `npm ci` y builds reproducibles; la
-   regresión backend pasó 532/532 con el lock de pruebas. La auditoría npm se
+   suite backend completa posterior pasó 565/565 el 29-11 (la regresión
+   anterior del 19-11 pasó 532/532 con el lock de pruebas). La auditoría npm se
    gestiona por separado de RNF-REP-01 y quedó resuelta el 19-11-2026: las
    auditorías completa y de producción reportaron cero vulnerabilidades tras
    actualizar las dependencias del frontend.

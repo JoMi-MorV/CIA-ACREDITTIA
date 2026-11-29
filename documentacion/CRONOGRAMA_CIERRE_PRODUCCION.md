@@ -9,6 +9,18 @@ pendientes de recuperación real, privacidad o infraestructura que requieran má
 tiempo. El estado final esperado al término es **condicional NO-GO** hasta
 completar la evidencia real.
 
+### Actualización de regresión backend — 29 de noviembre de 2026
+
+Tras corregir las 20 fallas de la primera corrida del 29-11, la revalidación
+focalizada pasó 20/20 y la suite completa posterior pasó **565/565**, sin
+fallos y con código de salida 0, en **8923,53 s (2 h 28 min 43 s)**; finalizó
+aproximadamente a las **16:00 hora local** del 29-11. Se reportó 1 warning no
+bloqueante de compatibilidad/deprecación Starlette/httpx. La prueba completa
+usó PostgreSQL temporal; el fixture sustituye `citext` y neutraliza `pg_trgm`.
+Esto cierra la actividad de repetir la regresión; no modifica el
+NO-GO productivo ni acredita extensiones reales o aceptación integral.
+El detalle está en [VALIDACION_ACTUAL.md](VALIDACION_ACTUAL.md).
+
 ### Actualización de recuperación — 19 de noviembre de 2026
 
 Se acordaron RPO ≤24 h y RTO ≤30 min. La última restauración local en esquema 23
@@ -17,10 +29,10 @@ separada en staging para cerrar el alcance funcional local. La programación
 diaria permanece pausada hasta configurar y habilitar el respaldo; el resultado
 local no certifica producción ni recuperación ante pérdida total.
 
-La suite backend completa posterior a las correcciones pasó **526/526**, con
-un warning no bloqueante, en 1200.50 s sobre PostgreSQL temporal. El fixture
-sustituye `citext` y neutraliza `pg_trgm`; la aprobación no sustituye la
-validación productiva ni los demás bloqueadores del plan.
+**Registro histórico del 19-11:** la suite backend completa pasó 526/526 en
+1200.50 s sobre PostgreSQL temporal. La corrida posterior del 29-11 la
+actualiza: 565/565 en 8923,53 s, código de salida 0 y un warning no bloqueante
+Starlette/httpx; el fixture y los límites de producción se mantienen.
 
 ## Semana 1 — seguridad y evidencia técnica
 
@@ -53,7 +65,7 @@ validación productiva ni los demás bloqueadores del plan.
 | Ejecutar una restauración real aislada | DBA + Operaciones | Base restaurada e íntegra |
 | Medir tiempo de restauración y rollback | DBA + QA | Tiempo y resultados registrados |
 | Validar consulta/exportación auditada | Backend + Auditoría | Eventos registrados |
-| Ejecutar suite backend completa y Compose | QA + DevOps | Resultados aprobados o errores registrados |
+| Ejecutar suite backend completa y Compose | QA + DevOps | Cumplido el 29-11: suite repetida con 565/565 aprobadas en PostgreSQL temporal; Compose de desarrollo siguió levantado. |
 | Cerrar revisión de riesgos P0 | Seguridad + Dirección | Lista de riesgos y decisiones |
 | Revisar cumplimiento de bloqueo legal DEC-08 | Legal + Privacidad | Aprobado o bloqueador formal |
 | Reunión GO/NO-GO | Dirección + responsables | Decisión documentada |

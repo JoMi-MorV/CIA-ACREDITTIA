@@ -23,7 +23,7 @@ app/
 
 PostgreSQL no ejecuta el esquema desde su inicialización. El servicio `migrate`
 aplica las migraciones versionadas de `../modelo_datos/` antes de iniciar la
-api y los workers. La versión actual del esquema es **25**, y la API comprueba
+api y los workers. La versión actual del esquema es **26**, y la API comprueba
 la versión requerida al arrancar.
 
 ## Ejecutar en local

@@ -1,8 +1,20 @@
 # Estado de salud general de Acredittia
 
-**Fecha de corte:** 25 de noviembre de 2026
+**Fecha de corte:** 29 de noviembre de 2026 (actualización de la suite backend completa)
 **Preparado para:** revisión técnica, operativa y de gestión  
 **Alcance:** backend, frontend, SQL/migraciones, seguridad, privacidad, continuidad operativa, documentación y preparación para producción.
+
+### Suite backend completa posterior — 29 de noviembre de 2026
+
+Tras corregir y validar focalizadamente las 20 fallas iniciales, la suite
+completa pasó **565/565**, con **0 fallidas y código de salida 0** y **1 warning**
+no bloqueante de compatibilidad/deprecación Starlette/httpx, en **8923,53 s
+(2 h 28 min 43 s)**. Finalizó aproximadamente a las **16:00 hora local**. Se
+usó PostgreSQL temporal; el fixture sustituye `citext` y neutraliza `pg_trgm`.
+El contenedor temporal se detuvo después de la prueba; los servicios Compose
+de desarrollo continuaron levantados y saludables. La regresión no certifica
+producción ni reemplaza los bloqueadores de seguridad, privacidad y
+continuidad.
 
 ### Actualización posterior — cierre funcional RF-SAL-02 — 28 de noviembre de 2026
 
@@ -22,7 +34,8 @@ original del 25-11; no reescribe sus observaciones históricas.
 RF-CLI-01 queda **IV/100% en el alcance funcional local/ngrok acordado por el
 usuario**: registro, login, recuperación, perfil y cambio seguro de correo.
 Las pruebas focalizadas previas y la confirmación manual local de recuperación
-respaldan el cierre; no se repitió la suite completa. La entrega productiva,
+respaldan el cierre; posteriormente, la suite backend completa pasó 565/565
+el 29-11. La entrega productiva,
 remitente corporativo, URL HTTPS y reputación del correo permanecen como
 preparación de despliegue. La cobertura de las 37 fichas pasa a
 **3.528/37 (95,4%)**, con **13 requisitos bajo 100%**; ADMIN se mantiene en
@@ -152,14 +165,20 @@ El proyecto presenta una base técnica sólida para desarrollo y validación foc
 
 La evaluación actual se mantiene en **NO GO** para producción. La mejora más importante desde el último corte es que el código y la documentación han convergido hacia una visión más realista: el proyecto no se presenta como “listo para producción”, sino como una plataforma con avances relevantes y con bloqueadores específicos todavía abiertos.
 
+### Suite backend completa posterior — 29 de noviembre de 2026
+
+Tras corregir las 20 fallas iniciales, `python -m pytest -q` desde
+`BASE/app/backend` pasó **565 pruebas, 0 fallidas y código de salida 0**, con
+**1 warning** no bloqueante de compatibilidad/deprecación Starlette/httpx, en
+**8923,53 s (2 h 28 min 43 s)**. Finalizó aproximadamente a las 16:00 hora
+local. Se utilizó PostgreSQL temporal; el fixture sustituye `citext` y
+neutraliza `pg_trgm`. Esta evidencia no certifica producción ni valida las
+extensiones reales.
+
 ### Suite backend completa — 19 de noviembre de 2026
 
-Tras corregir las rutas de migración y actualizar las pruebas de respaldos, la
-suite completa ejecutada con `python -m pytest -q` desde `BASE/app/backend`
-pasó **526 pruebas, 0 fallidas y 1 warning** no bloqueante de Starlette/httpx,
-en **1200.50 s**. Se utilizó PostgreSQL temporal; el fixture sustituye
-`citext` y neutraliza `pg_trgm`. Esta evidencia no certifica producción ni
-valida las extensiones reales.
+Registro histórico: la ejecución de ese corte pasó **526/526** en 1200.50 s.
+La corrida posterior del 29-11 se registra arriba.
 
 ### Actualización documental — 18 de noviembre de 2026
 

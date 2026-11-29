@@ -1,5 +1,34 @@
 # Validación funcional — actualizado al 29 de noviembre de 2026
 
+## Suite backend completa — 29 de noviembre de 2026
+
+Después de corregir las 20 pruebas que fallaron en la ejecución inicial del
+29-11 y de validar ese grupo focalizadamente (20/20), se repitió la suite
+completa desde `BASE/app/backend`:
+
+```powershell
+python -m pytest -q
+```
+
+Resultado final de pytest: **565 aprobadas, 0 fallidas**, **1 warning** de
+compatibilidad/deprecación entre Starlette (`starlette.testclient`) y `httpx`;
+duración **8923,53 s (2 h 28 min 43 s)**. El proceso terminó con código de
+salida 0 aproximadamente a las **16:00 hora local** del 29-11-2026.
+El proceso reportó un marcador de avance por prueba (`TEST_PROGRESS: n/565`)
+tras finalizar cada caso.
+
+La suite usó un PostgreSQL temporal en Docker (`acredittia-pgserver-666350979620`),
+separado de la base del Compose de desarrollo. El fixture sustituye `citext`
+y neutraliza `pg_trgm`, por lo que la ejecución no certifica el comportamiento
+de esas extensiones reales ni un entorno productivo. Un monitor limitado a
+esta base temporal liberó transacciones `idle in transaction` que bloqueaban
+`TRUNCATE`; no se alteraron las bases ni los contenedores de desarrollo.
+
+Tras la ejecución, el PostgreSQL temporal se detuvo. Los seis contenedores del
+Compose de desarrollo siguieron levantados; API y PostgreSQL estaban saludables.
+Esta regresión completa no sustituye pruebas de aceptación integral, extensiones
+reales, preparación productiva ni los restantes criterios de RNF-VAL-01.
+
 ## RF-CLI-01 — cierre funcional local/ngrok — 29 de noviembre de 2026
 
 RF-CLI-01 queda **IV/100% dentro del alcance funcional local/ngrok acordado
@@ -22,10 +51,11 @@ La evidencia automatizada ya documentada incluye:
   enlaces locales accesibles por ngrok. Es confirmación manual reportada; no
   se reprodujo aquí ni demuestra entregabilidad productiva.
 
-No se repitió la suite backend completa. Un intento de regresión filtrada del
-29-11 no concluyó y no se contabiliza como evidencia. La aceptación productiva
-del remitente, dominio, URL HTTPS y entregabilidad/reputación del correo sigue
-pendiente como preparación de despliegue; no bloquea el 100% funcional acordado.
+El intento filtrado del 29-11 no concluyó y no se contabiliza como evidencia;
+posteriormente, la suite completa del mismo día pasó **565/565** (ver el
+resultado detallado al inicio). La aceptación productiva del remitente,
+dominio, URL HTTPS y entregabilidad/reputación del correo sigue pendiente como
+preparación de despliegue; no bloquea el 100% funcional acordado.
 
 ## RNF-UX-01 — línea base funcional al 95% — 28 de noviembre de 2026
 
@@ -1215,9 +1245,10 @@ externos.
 migración de esquema 12, que ajustaba el cron de `reportes_programados` a cada
 minuto. El migrador confirmó versión 12 en ese entorno. Esta referencia describe
 solo ese corte; el código vigente requiere esquema 26. La migración v26 y las
-20 pruebas que fallaron en la suite completa del 29-11 se validaron en una
-ejecución focalizada sobre PostgreSQL temporal (20/20); no se repitió la suite
-completa ni se modificó la BD Compose en esa ejecución. La BD Compose de
+20 pruebas que fallaron en la suite completa inicial del 29-11 pasaron en una
+ejecución focalizada sobre PostgreSQL temporal (20/20); después, la suite
+completa se repitió y pasó 565/565. Ninguna de esas ejecuciones modificó la BD
+Compose. La BD Compose de
 desarrollo ya había reportado esquema 26 en una comprobación de solo lectura.
 En esa ejecución se reconstruyeron y levantaron API, worker, Celery Beat y web;
 PostgreSQL y Redis también quedaron activos durante la comprobación.
@@ -1649,8 +1680,10 @@ La corrección añadió las migraciones 21 y 22 a esas rutas y ajustó las prueb
 para retirar el efecto de esas migraciones al simular una versión anterior.
 Después del cambio, `python -m pytest tests\test_esquema.py -q` pasó **18/18**
 en PostgreSQL temporal (91 s; un warning no bloqueante de Starlette/httpx).
-La suite completa todavía no se ha repetido; por tanto, el resultado histórico
-517/3 no debe leerse como validación del código corregido.
+La repetición completa del 29-11 pasó **565/565** después de esas correcciones;
+el resultado histórico 517/3 no describe el estado validado actualmente. Sigue
+pendiente validar las extensiones reales `citext`/`pg_trgm` y conservar
+evidencia reproducible del entorno de entrega.
 
 RF-AUD-03 queda **IV/100% para el alcance funcional local validado**. Esto no
 certifica tamaños arbitrarios ni el entorno de producción. El fallback de
