@@ -2,13 +2,16 @@
 
 ## Estado actual verificado
 
-Actualizado al 28-11-2026; avances reconciliados con el SRS v1.27.
+Actualizado al 28-11-2026; avances reconciliados con el SRS v1.28.
 
-- Avance estimado vigente: **93,1%** para las 37 fichas SRS (`3.443 / 37`); 16
+- Avance estimado vigente: **93,7%** para las 37 fichas SRS (`3.468 / 37`); 15
   fichas permanecen bajo 100%.
   El promedio de las ocho áreas ADMIN, recalculado desde sus fichas asociadas,
-  es **95,7%**; P0/P1/P2: 95,0%, 93,3% y 89,2%. Son estimaciones de cobertura,
+  es **95,7%**; P0/P1/P2: 95,0%, 94,5% y 89,2%. Son estimaciones de cobertura,
   no aceptación integral ni preparación productiva.
+- RNF-OPE-01 queda **IV/100% para observabilidad y recuperación funcional en
+  Compose local**; no acredita SLA productivo, recuperación ante pérdida total
+  ni redelivery de trabajos en curso tras caída abrupta del worker.
 - RF-CLI-04 queda **IV/100% en el alcance local con revisión IA simulada**
   aceptado por el usuario; no acredita análisis real del documento ni
   integración productiva de un proveedor IA.
@@ -872,17 +875,18 @@ abren ahora el Dashboard global.
 
 ## Cambios a la fecha — 28-11-2026
 
-El documento funcional vigente es el [SRS v1.27](documentacion/SRS.md). Esta
+El documento funcional vigente es el [SRS v1.28](documentacion/SRS.md). Esta
 sección resume los cambios relevantes y el estado conocido a la fecha; no
 sustituye los criterios, pendientes ni evidencias detallados en el SRS y la
 [validación actual](documentacion/VALIDACION_ACTUAL.md).
 
-**Resumen del corte:** la suma de las 37 fichas es **93,1% (3.443/37)** y el
-promedio simple de las ocho áreas ADMIN es **95,7%**; P0/P1/P2: 95,0%, 93,3%
+**Resumen del corte:** la suma de las 37 fichas es **93,7% (3.468/37)** y el
+promedio simple de las ocho áreas ADMIN es **95,7%**; P0/P1/P2: 95,0%, 94,5%
 y 89,2%. Las cifras incorporan RF-MET-01 al 100% en el alcance funcional
 acordado y RF-SAL-01 al 100% en el alcance resumido acordado, ambos con pruebas
 focalizadas, RF-CLI-04 al 100% con revisión IA simulada y RF-CLI-08 al 100% en
-alcance funcional reducido; la suite backend completa quedó diferida por
+alcance funcional reducido, y RNF-OPE-01 al 100% para operación local observable
+y recuperación funcional; la suite backend completa quedó diferida por
 decisión del usuario.
 También incorporan RF-SEG-03 al 100% en el alcance
 temporal de la demo pública con datos sintéticos. No ponderan

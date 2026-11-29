@@ -1,19 +1,19 @@
 # Gap Analysis — Acredittia
 
-**Corte vigente:** 28-11-2026 (cierres funcionales RF-MET-01, RF-SAL-01, RF-CLI-04 y RF-CLI-08)  
+**Corte vigente:** 28-11-2026 (cierres funcionales RF-MET-01, RF-SAL-01, RF-CLI-04, RF-CLI-08 y RNF-OPE-01)  
 **Estado:** funcionalmente avanzado; **NO-GO** para producción con datos reales.
 
 Este análisis refleja la implementación y la evidencia documentada en el SRS
-v1.27 y en [VALIDACION_ACTUAL.md](./VALIDACION_ACTUAL.md). Distingue entre
+v1.28 y en [VALIDACION_ACTUAL.md](./VALIDACION_ACTUAL.md). Distingue entre
 funcionalidad local, validación en el entorno destino y aceptación para
 producción; una no sustituye a las otras.
 
 ## 1. Resumen ejecutivo
 
-- Cobertura estimada actual de las 37 fichas SRS: **93,1% (3.443/37)**.
-- **16 de 37 fichas** permanecen bajo 100%.
+- Cobertura estimada actual de las 37 fichas SRS: **93,7% (3.468/37)**.
+- **15 de 37 fichas** permanecen bajo 100%.
 - Promedio estimado de las ocho prioridades ADMIN: **95,7%**.
-- Promedios estimados P0/P1/P2: **95,0% / 93,3% / 89,2%**.
+- Promedios estimados P0/P1/P2: **95,0% / 94,5% / 89,2%**.
 - Son promedios documentales de avance por requisito, no un porcentaje
   ponderado del producto, aceptación contractual ni preparación productiva.
 - El proyecto sigue **NO-GO** hasta cerrar los bloqueos P0 de privacidad
@@ -21,6 +21,11 @@ producción; una no sustituye a las otras.
 
 ### Cierres respaldados dentro de su alcance
 
+- `RNF-OPE-01`: IV/100% para observabilidad y recuperación funcional en Compose
+  local. Se documentaron fallos y recuperación de API, worker, Redis y
+  PostgreSQL y existen regresiones focalizadas para sondas y reintentos. No
+  acredita SLA/uptime productivo, Azure Blob, pérdida total ni redelivery
+  end-to-end de tareas en curso.
 - `RF-CLI-04`: IV/100% en el alcance local con revisión IA simulada aceptado por
   el usuario. La carga, descarga auditada y aplicación asíncrona de resultados
   quedan dentro del cierre; no implica análisis real del documento ni
@@ -83,7 +88,7 @@ inflar el avance.
 | Auditoría y trazabilidad | 100,0% | `RF-AUD-01/02/03` al 100% en sus alcances funcionales acordados; RF-AUD-02 pasó 16 pruebas focalizadas el 25-11-2026. | La aprobación de producción, aplicación de DEC-08 a datos reales y tratamiento de históricos siguen pendientes en RNF-PRV-01. |
 | Seguridad y aislamiento | 98,8% | Promedio de `RF-SEG-01` 100%, `RF-SEG-02` 95%, `RF-SEG-03` 100% en la demo pública temporal y `RNF-SEG-01` 100%. | Completar el inventario de lecturas sensibles de RF-SEG-02. El usuario confirmó el túnel operativo y el smoke test acreditó login/API protegida en el alcance de desarrollo; la preparación productiva sigue pendiente en el NO-GO general. |
 
-El promedio ADMIN de 95,7% y el promedio SRS de 93,1% no son métricas de
+El promedio ADMIN de 95,7% y el promedio SRS de 93,7% no son métricas de
 preparación para producción. No hay un modelo de ponderación por esfuerzo,
 criticidad o aceptación aprobado.
 
@@ -153,15 +158,19 @@ criticidad o aceptación aprobado.
    gestiona por separado de RNF-REP-01 y quedó resuelta el 19-11-2026: las
    auditorías completa y de producción reportaron cero vulnerabilidades tras
    actualizar las dependencias del frontend.
-4. **Operación (`RNF-OPE-01`, `RF-SAL-02/03`).** El 20-11-2026 se detuvieron y
-   restauraron API, worker, Redis y PostgreSQL, uno a la vez; antes de las
-   interrupciones de worker, Redis y PostgreSQL se confirmó que la cola estaba
-   vacía. Todos recuperaron servicio. Las pruebas automatizadas del mismo día
-   cubren heartbeat vencido, reintento de un job encolado, alertas y alcance
-   contract_admin. El usuario reportó que reintentos y alertas también quedaron
-   verificados manualmente; no se documentaron los escenarios/umbrales, por lo
-   que no se recalculan todavía RF-SAL-02/03. Durante la caída de PostgreSQL, `/health/esquema`
-   devolvió 500; revisar si el contrato operativo requiere responder 503.
+4. **Operación (`RNF-OPE-01`, `RF-SAL-02/03`).** RNF-OPE-01 queda IV/100% en
+   alcance local: el 20-11-2026 se detuvieron y restauraron API, worker, Redis y
+   PostgreSQL, uno a la vez; la cola estaba vacía antes de detener worker,
+   Redis y PostgreSQL. Todos recuperaron servicio. Las pruebas cubren sondas,
+   heartbeat vencido y reintento manual de runs atascados/fallidos. La
+   interrupción de PostgreSQL dejó `/health` en 200 como liveness y
+   `/health/esquema` en 500 como readiness no disponible; ambos volvieron a 200
+   al recuperar la BD. El 500 se acepta como señal no-2xx en el alcance local;
+   no se exige cambiarlo a 503 para este cierre. Esto no demuestra redelivery
+   de tareas en curso ni cambia las brechas propias de RF-SAL-02/03 sobre
+   evidencia operacional, umbrales y trazabilidad de incidentes. No declara
+   disponibilidad/SLA de producción ni verifica Azure Blob o recuperación ante
+   pérdida total.
 
 ### Candidatos funcionales a diferir (requieren aprobación)
 

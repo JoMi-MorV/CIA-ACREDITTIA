@@ -223,16 +223,52 @@ de los flujos que el usuario probó y confirmó:
 Esta comprobación acredita un smoke test HTTPS temporal, no la configuración
 TLS del origen: ngrok termina HTTPS y reenvía al frontend local. No cierra el
 entorno de aceptación ni producción. El **500** de `/health/esquema` ante caída
-de PostgreSQL es una observación a revisar: detecta la indisponibilidad, pero
-no usa el 503 explícito previsto para una versión de esquema incompatible. El
-usuario confirmó que autenticación, invitación y recuperación funcionaron vía
-ngrok. También reportó el recorrido manual multiempresa y la revisión de
+de PostgreSQL se acepta para RNF-OPE-01 como respuesta no-2xx de readiness en
+el alcance local; no se exige que sea 503, que se reserva para una versión de
+esquema incompatible. El usuario confirmó que autenticación, invitación y
+recuperación funcionaron vía ngrok. También reportó el recorrido manual
+multiempresa y la revisión de
 auditoría, reintentos y alertas; los límites de esa evidencia se detallan abajo.
 Siguen pendientes retención por fuente y Log Analytics, recuperación
 externa/ante pérdida total y validar el rol real del despliegue. La confirmación
 de flujos no acredita un remitente corporativo ni la estabilidad del dominio
 ngrok. No se hicieron restauraciones ni mutaciones en la base ngrok; las
 restauraciones automatizadas usaron la base aislada documentada abajo.
+
+## RNF-OPE-01 — cierre local de observabilidad y recuperación — 28 de noviembre de 2026
+
+Se cierra RNF-OPE-01 al **100% dentro del alcance local Compose**: health checks,
+sondas de componentes, heartbeat/umbrales e incidentes de degradación y
+recuperación, junto con reintento operativo de ejecuciones fallidas o
+atascadas. El cierre no equivale a un SLA/SLO de producción ni certifica el
+entorno de despliegue.
+
+La evidencia manual del 20-11-2026 cubre detención y recuperación por separado
+de API, worker, Redis y PostgreSQL. Todos recuperaron servicio. Antes de parar
+worker, Redis y PostgreSQL se confirmó que no había tareas activas/reservadas y
+que la cola estaba vacía. Con PostgreSQL detenido, `/health` se mantuvo en 200
+como liveness y `/health/esquema` respondió 500 como readiness no disponible;
+ambos respondieron 200 tras restaurar la base, sin reiniciar la API. La caída
+de API también quedó visible y se recuperó al restaurar el servicio.
+
+La evidencia automatizada ya registrada incluye las regresiones de
+`tests/test_ops.py` para heartbeat vencido, API inaccesible, errores 5xx/p95,
+Redis caído, ausencia de workers y profundidad de cola; `tests/test_admin.py`
+para reintentos de runs fallidos/atascados; y `tests/test_esquema.py` para
+readiness con esquema vigente. Estas pruebas no demuestran redelivery de una
+tarea que estuviera en curso al matar un worker, y el recorrido manual no la
+probó porque la cola estaba vacía. No se repitió la suite backend para este
+cierre documental.
+
+**Límites expresos del cierre:** los thresholds configurados son defaults
+operativos locales, no objetivos de disponibilidad aprobados. Azure Blob se
+mantiene como no verificado. Se excluyen uptime/SLA productivo, continuidad
+ante pérdida total y redelivery end-to-end ante caída abrupta de worker. La
+caída de PostgreSQL puede responder 500 en `/health/esquema`; para este alcance
+basta que readiness devuelva no-2xx, y no se modifica el endpoint. La
+recuperación ante pérdida total corresponde a RNF-REC-01; disponibilidad,
+trazabilidad ampliada y garantía de jobs en vuelo no se declaran cerradas por
+esta ficha.
 
 ## Recorrido manual reportado por el usuario — 20 de noviembre de 2026
 
