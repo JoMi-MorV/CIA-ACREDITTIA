@@ -18,6 +18,34 @@ respondió `ok`. La cohorte usa exclusivamente eventos `seed_demo`; estos
 valores y supuestos son sintéticos, no deben interpretarse como métricas reales
 ni trasladarse a producción. No se ejecutó la suite backend completa.
 
+## RF-CLI-04 — alcance local con revisión IA simulada — 28 de noviembre de 2026
+
+El usuario acepta cerrar RF-CLI-04 al **100% dentro del alcance local con IA
+simulada**. El alcance comprende carga directa a almacenamiento mediante URL
+firmada, validación de extensiones PDF/JPG/JPEG/PNG y límite de 20 MB,
+confirmación del archivo con verificación de empresa y tamaño almacenado,
+descarga firmada con motivo auditado, y revisión asíncrona que publica estado,
+hallazgos y aplica cambios/alertas al expediente. El modo `simulada` está
+identificado por la sonda de Sistemas. La pantalla del expediente no marca cada
+resultado como real o simulado; el usuario acepta expresamente la presentación
+actual para este alcance.
+
+La implementación de `SimulatedReviewer` produce resultados demostrativos, no
+una evaluación real del contenido. El adaptador Claude no forma parte del
+alcance aceptado; no se afirma que esté configurado, integrado o validado. La
+configuración de proveedores y almacenamiento para producción, la precisión
+de análisis y la aceptación del despliegue productivo siguen fuera de RF-CLI-04.
+
+La última ejecución automatizada documentada para
+`tests/test_admin_exports.py` y `tests/test_documentos.py` pasó **46/46** el
+18-11-2026, con un warning no bloqueante de Starlette/httpx. En esta revisión
+se intentó volver a ejecutar solo `tests/test_documentos.py`, pero el proceso
+seguía activo después de más de cuatro minutos y se detuvo sin resultado
+concluyente; no se registra como aprobado ni fallido. El cierre de alcance se
+basa en la implementación existente, la evidencia anterior y la aceptación
+explícita del usuario del comportamiento actual; no equivale a una nueva
+regresión ni a validación de IA real.
+
 ## RF-SAL-01 — cierre funcional resumido — 28 de noviembre de 2026
 
 Se conservan los criterios iniciales revisables de DEC-04: acreditación bajo
