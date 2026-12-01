@@ -32,6 +32,7 @@ from ..models_ops import IndustriaEmpresa
 from ..security import hash_password
 from ..services import actividad
 from ..services.email import EmailDeliveryError, enviar_email
+from ..services.plan_limits import bloquear_cuenta, validar_limite_plan
 
 logger = logging.getLogger("acredittia.company")
 
@@ -309,6 +310,14 @@ def invitar_usuario(body: UsuarioIn, db: Session = Depends(get_db),
     if db.scalar(select(User).where(User.email == body.email)):
         raise err(409, "USUARIO_DUPLICADO", "El email ya está registrado")
 
+    bloquear_cuenta(db, cid)
+    usuarios_activos = db.scalar(
+        select(func.count()).select_from(User).where(
+            User.company_id == cid, User.role != "admin",
+            User.activo.is_(True))
+    ) or 0
+    validar_limite_plan(db, cid, "usuarios", int(usuarios_activos))
+
     u = User(
         email=str(body.email), nombre=body.nombre, role=body.role,
         company_id=cid, contrato_id=body.contrato_id,
@@ -372,6 +381,15 @@ def editar_usuario(uid: uuid.UUID, body: UsuarioPatch,
     _valida_rol(role, contrato_id)
     if contrato_id and contrato_id != u.contrato_id:
         _valida_contrato(db, cid, contrato_id)
+
+    if data.get("activo") is True and not u.activo:
+        bloquear_cuenta(db, cid)
+        usuarios_activos = db.scalar(
+            select(func.count()).select_from(User).where(
+                User.company_id == cid, User.role != "admin",
+                User.activo.is_(True))
+        ) or 0
+        validar_limite_plan(db, cid, "usuarios", int(usuarios_activos))
 
     degrada = role != "company"
     desactiva = data.get("activo") is False

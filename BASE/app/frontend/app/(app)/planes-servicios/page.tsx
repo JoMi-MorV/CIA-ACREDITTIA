@@ -201,7 +201,7 @@ export default function PlanesServiciosPage() {
         La primera contratación asigna el plan y activa una prueba de 30 días.
         Los cambios posteriores y las solicitudes de regularización requieren
         aprobación de ADMIN. La contratación en línea aún no procesa pagos.
-        Los límites del catálogo son informativos y todavía no restringen el uso.
+        Los límites se aplican al invitar usuarios y al asociar faenas a contratos activos.
       </aside>
 
       {error && <p role="alert" className="rounded-md bg-red-50 px-4 py-2 text-sm text-red-700">{error}</p>}
