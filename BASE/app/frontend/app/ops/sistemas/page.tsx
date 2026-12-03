@@ -333,6 +333,11 @@ export default function SistemasPage() {
                         {ult?.es_demo && (
                           <span className="ml-2"><Pill tono="warn">Demostración</Pill></span>
                         )}
+                        {ult?.mensaje && (
+                          <span className="ml-2 text-[11px]" style={{ color: "var(--ops-faint)" }}>
+                            {ult.mensaje}
+                          </span>
+                        )}
                       </td>
                       <td>
                         <div className="flex gap-1.5">

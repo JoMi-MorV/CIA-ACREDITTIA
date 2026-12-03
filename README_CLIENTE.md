@@ -158,11 +158,8 @@ Desde **Planes y servicios**, la empresa puede cancelar el servicio al fin del
 periodo vigente. Mantiene acceso completo hasta esa fecha y luego queda en solo
 lectura; el registro de suscripcion y los datos de la empresa se conservan, y
 se puede reactivar con el mismo plan. La baja no elimina la empresa ni sus
-usuarios. Los limites operacionales se aplican segun el plan vigente: cuentan
-los usuarios activos asociados a la cuenta (incluidas las invitaciones
-pendientes) y las faenas distintas con contratos activos. Un mismo sitio en
-varios contratos consume un solo cupo; desactivar usuarios o contratos libera
-cupos y reactivar vuelve a validarlos. No hay cobros en linea. La pantalla no
+usuarios. Los precios y limites del catalogo siguen siendo informativos mientras
+no se integre una pasarela ni se aplique el control de limites. La pantalla no
 ofrece historial ni descarga de facturas.
 
 ### 3.3 Cliente HTTP
@@ -614,8 +611,8 @@ docker compose up --build
 ```
 
 - Frontend: `http://localhost:3000`
-- API: `http://localhost:8500`
-- Documentacion OpenAPI: `http://localhost:8500/docs`
+- API: `http://localhost:8000`
+- Documentacion OpenAPI: `http://localhost:8000/docs`
 
 ### Sin Docker
 

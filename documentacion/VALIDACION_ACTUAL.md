@@ -1,38 +1,4 @@
-# Validación funcional — actualizado al 1 de diciembre de 2026
-
-## Límites operacionales por plan — 1 de diciembre de 2026
-
-La lógica quedó implementada en la API y revisada manualmente:
-
-- Usuarios: el límite se aplica a los usuarios activos asociados a la empresa,
-  incluido el usuario inicial y las invitaciones pendientes. Desactivar un
-  usuario libera cupo; reactivarlo vuelve a comprobarlo.
-- Faenas: se cuentan faenas distintas asociadas a contratos con
-  `ciclo_estado='activo'`. Crear otro contrato en una faena ya asociada no
-  consume otro cupo; desactivar el último contrato de esa faena lo libera y
-  restaurar un contrato vuelve a validar el límite.
-- Si la capacidad está agotada, la API rechaza la asociación con HTTP 409.
-  Las altas del mismo tenant se serializan para evitar sobrepasar el límite
-  por solicitudes concurrentes. Si la empresa no tiene suscripción o el plan
-  no define ese límite, no se aplica un tope para ese recurso.
-
-**Estado de pruebas automatizadas: pendiente.** Las pruebas de integración
-focalizadas que se habían añadido se retiraron a petición del usuario porque
-la ejecución quedaba bloqueada. La revisión manual confirma que las rutas de
-alta y reactivación consultan el plan y aplican el conteo descrito, pero no
-sustituye una futura ejecución automatizada estable ni certifica producción.
-
-## Análisis estático local SonarQube — 30 de noviembre de 2026
-
-Se analizó el backend, frontend y modelo de datos con SonarQube Community
-Build 26.10.0.133078 y SonarScanner CLI 8.3.1.16491. El análisis indexó
-179 archivos; no ejecutó pruebas ni la suite backend completa. Sonar mostró
-0,0% de cobertura porque no se importó un reporte, por lo que la cobertura
-real queda **sin medir**. El inventario registró 36 issues: 19 bugs, 8
-vulnerabilidades potenciales y 9 code smells. El Quality Gate aparece `OK`
-sin condiciones configuradas, así que no representa una aprobación de los
-objetivos del proyecto. El informe detallado y la lista íntegra de hallazgos
-están en [SONARQUBE_ANALISIS_LOCAL_2026-11-30.md](SONARQUBE_ANALISIS_LOCAL_2026-11-30.md).
+# Validación funcional — actualizado al 29 de noviembre de 2026
 
 ## Suite backend completa — 29 de noviembre de 2026
 
