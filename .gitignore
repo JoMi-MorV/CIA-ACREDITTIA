@@ -4,3 +4,4 @@ BASE/app/.env
 dist/
 build/node_modules/
 node_modules/
+.scannerwork/

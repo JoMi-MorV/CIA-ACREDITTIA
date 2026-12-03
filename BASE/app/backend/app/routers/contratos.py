@@ -36,6 +36,7 @@ from ..models import (
 )
 from ..services import actividad
 from ..services.checklist import instanciar_docs, normalizar, stats_sujeto
+from ..services.plan_limits import bloquear_cuenta, validar_limite_plan
 
 logger = logging.getLogger("acredittia.contratos")
 
@@ -266,6 +267,23 @@ def crear(body: ContratoIn, db: Session = Depends(get_db),
             Contrato.company_id == cid, Contrato.codigo == body.codigo)):
         raise err(409, "CODIGO_DUPLICADO", "Ya existe un contrato con ese código")
 
+    bloquear_cuenta(db, cid)
+    faena_ya_asociada = db.scalar(
+        select(Contrato.id).where(
+            Contrato.company_id == cid,
+            Contrato.faena_id == body.faena_id,
+            Contrato.ciclo_estado == "activo",
+        ).limit(1)
+    )
+    if not faena_ya_asociada:
+        faenas_activas = db.scalar(
+            select(func.count(func.distinct(Contrato.faena_id))).where(
+                Contrato.company_id == cid,
+                Contrato.ciclo_estado == "activo",
+            )
+        ) or 0
+        validar_limite_plan(db, cid, "faenas", int(faenas_activas))
+
     origen = None
     if body.ia_review_id:
         review = db.get(IaReview, body.ia_review_id)
@@ -365,6 +383,23 @@ def _transicionar_ciclo(contrato_id: uuid.UUID, destino: str, body: ContratoMoti
     if destino == "activo":
         if anterior == "activo":
             raise err(409, "CONTRATO_YA_ACTIVO", "El contrato ya está activo")
+        bloquear_cuenta(db, cid)
+        faena_ya_asociada = db.scalar(
+            select(Contrato.id).where(
+                Contrato.company_id == cid,
+                Contrato.faena_id == c.faena_id,
+                Contrato.ciclo_estado == "activo",
+                Contrato.id != c.id,
+            ).limit(1)
+        )
+        if not faena_ya_asociada:
+            faenas_activas = db.scalar(
+                select(func.count(func.distinct(Contrato.faena_id))).where(
+                    Contrato.company_id == cid,
+                    Contrato.ciclo_estado == "activo",
+                )
+            ) or 0
+            validar_limite_plan(db, cid, "faenas", int(faenas_activas))
     elif anterior != "activo":
         raise err(409, "CONTRATO_NO_ACTIVO",
                   "El contrato ya se encuentra en el histórico")

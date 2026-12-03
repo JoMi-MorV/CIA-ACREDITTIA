@@ -1,4 +1,4 @@
-// File: C:\Users\amaru\Desktop\consola-interna-95\CIA-ACREDITTIA-main\BASE\app\frontend\app\ops\sistemas\page.tsx
+// File: C:\Users\amaru\Desktop\Acredittia--main\consola_interna\CIA-ACREDITTIA-main\BASE\app\frontend\app\ops\sistemas\page.tsx
 import * as entry from '../../../../../app/ops/sistemas/page.js'
 import type { ResolvingMetadata, ResolvingViewport } from 'next/dist/lib/metadata/types/metadata-interface.js'
 

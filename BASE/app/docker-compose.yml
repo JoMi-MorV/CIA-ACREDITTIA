@@ -67,7 +67,7 @@ services:
       SEED_DEMO_ENABLED: "true"       # Compose local de demostración
       AUTH_DEV_RESET_TOKEN_ENABLED: "false"
       CORS_ORIGINS: http://localhost:3000
-      PUBLIC_BASE_URL: http://localhost:8000
+      PUBLIC_BASE_URL: http://localhost:${API_HOST_PORT:-8500}
       STORAGE_BACKEND: local          # azure en producción
       STORAGE_DIR: /data/uploads
       BACKUPS_DIR: /data/backups
@@ -91,7 +91,7 @@ services:
       - backups:/data/backups
       - ../modelo_datos:/schema:ro
     ports:
-      - "127.0.0.1:8000:8000"
+      - "127.0.0.1:${API_HOST_PORT:-8500}:8000"
 
   worker:
     build: ./backend
@@ -150,7 +150,7 @@ services:
     build:
       context: ./frontend
       args:
-        NEXT_PUBLIC_API_URL: http://localhost:8000
+        NEXT_PUBLIC_API_URL: http://localhost:${API_HOST_PORT:-8500}
     depends_on:
       - api
     ports:

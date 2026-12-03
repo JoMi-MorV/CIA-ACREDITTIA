@@ -967,8 +967,9 @@ pasó 14/14 y la suite completa posterior, ejecutada el 19-11, pasó 526/526.
   acceso se conserva hasta el fin del período vigente y luego pasa a solo
   lectura; la suscripción y los datos se conservan y se puede reactivar. No se
   ejecutan cobros ni se elimina la empresa.
-  Los límites mostrados en el catálogo aún no se hacen cumplir en las
-  operaciones. ADMIN ve el plan de la empresa en la tabla de usuarios; se
+  Los límites del plan vigente se hacen cumplir al invitar/reactivar usuarios
+  y al asociar faenas distintas a contratos activos; restaurar contratos también
+  valida el cupo. ADMIN ve el plan de la empresa en la tabla de usuarios; se
   repite en las cuentas que pertenecen a la misma empresa.
   Desde **Ajustes de negocio** (`/admin/ajustes-negocio`), ADMIN puede crear,
   editar, activar y desactivar planes mediante `/api/v1/admin/planes`; los

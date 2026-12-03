@@ -53,7 +53,7 @@ indicadores, con:
 | `app/ops/login/page.tsx` | Login JWT (solo admin) |
 | `app/ops/salud/page.tsx` | Salud de clientes: uso/adopción, usuarios por plan/industria y riesgos desplegables con ayudas informativas |
 | `app/ops/accesos/page.tsx` | Vista Usuarios: roles, empresa/contrato, plan de empresa informativo y ordenable, revocación/reactivación y cambios confirmados con motivo |
-| `app/ops/sistemas/page.tsx` | Vista Sistemas: banner, componentes, uptime 90d, incidentes (resolver), procesos (ejecutar/pausar) |
+| `app/ops/sistemas/page.tsx` | Vista Sistemas: banner, componentes, uptime 90d, incidentes (resolver), procesos (ejecutar/pausar); el resultado de la última ejecución se consulta en el historial |
 | `app/ops/indicadores/page.tsx` | Vista Indicadores: KPIs confidenciales, MRR 6/12/24M, flujo, churn vs. objetivo, desglose por plan |
 | `app/ops/perfil/page.tsx` | Perfil personal de ADMIN: nombre, correo, contraseña y validación de la sesión actual |
 | `lib/ops/auth.ts` | Sesión JWT compartida con el portal (access en memoria + refresh en localStorage) |
